@@ -80,7 +80,7 @@ netease-android/
 1. 在设置页进入 **重写（Rewrite）** -> **规则列表** -> 点击右上角 **`+`** 号添加：
    - **匹配表达式（URL 正则）**：
      ```text
-     ^https://mgbsdk\.matrix\.netease\.com/ma75/sdk/uni_sauth(?:\?.*)?$
+     ^https://mgbsdk\.matrix\.netease\.com/[a-z0-9_]+/sdk/uni_sauth(?:\?.*)?$
      ```
    - **重写类型**：`script-analyze-echo-response`
    - **脚本路径**：`netease-ios-to-android.js`
@@ -114,7 +114,7 @@ netease-android/
    - **需要正文**：**开启**
    - **匹配**：
      ```text
-     ^https://mgbsdk\.matrix\.netease\.com/ma75/sdk/uni_sauth(?:\?.*)?$
+     ^https://mgbsdk\.matrix\.netease\.com/[a-z0-9_]+/sdk/uni_sauth(?:\?.*)?$
      ```
    - 点击 **「编辑脚本」**，将 [shadowrocket/netease-ios-to-android.js](shadowrocket/netease-ios-to-android.js) 的完整代码粘贴进去并点击右上角保存（小火箭会自动将脚本保存到隧道沙盒目录并填好路径）。
    - 保存该条规则。
@@ -124,7 +124,7 @@ netease-android/
    - **需要正文**：**开启**
    - **匹配**：
      ```text
-     ^https://mgbsdk\.matrix\.netease\.com/ma75/sdk/uni_sauth(?:\?.*)?$
+     ^https://mgbsdk\.matrix\.netease\.com/[a-z0-9_]+/sdk/uni_sauth(?:\?.*)?$
      ```
    - **脚本路径**：直接选择第一条规则保存的同一个 `.js` 脚本文件。
    - 保存该条规则。
