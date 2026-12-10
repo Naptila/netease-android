@@ -17,6 +17,13 @@
             loginChannels: ["netease"],
             stripSeedFields: ["hostid", "sdklog"],
         },
+        g66: {
+            signKey: "-BQb6RCHHhYI1ADS6pJigOehE-sITVya",
+            sourcePlatform: "ios",
+            targetPlatform: "ad",
+            loginChannels: ["netease"],
+            stripSeedFields: ["hostid", "sdklog"],
+        },
     };
 
     const TARGET_URL_RE = /^https:\/\/mgbsdk\.matrix\.netease\.com(\/([a-z0-9_]+)\/sdk\/uni_sauth)(\?[^#]*)?$/;
