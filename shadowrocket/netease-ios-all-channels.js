@@ -19,7 +19,8 @@
  *      - Active automatically for any game whose current mode is a logged-in third-party channel;
  *        automatically disabled in `official` and `ios` modes (normal QR scan).
  *   C. Universal NetEase iOS MPay QR Login:
- *      - Forces native MPay QR login (`cv=c3.15.0`, no forced persistence) for all NetEase games.
+ *      - Forces native MPay QR login (`cv=c3.15.0`) for all NetEase games, with an optional
+ *        persistent QR account toggle (`qrRemember`) in the control panel.
  *
  * Safari Panel URL:
  *   https://mgbsdk.matrix.netease.com/netease-panel
@@ -163,7 +164,34 @@
             gameId: "g66",
             name: "明日之后",
             signKey: "-BQb6RCHHhYI1ADS6pJigOehE-sITVya",
-            channels: {},
+            channels: {
+                "4399com": {
+                    gameKey: "114816",
+                    bid: "com.netease.mrzh.m4399",
+                    sdkVersion: "3.14.4",
+                },
+                huawei: {
+                    appId: "100245697",
+                    cpId: "900086000000106632",
+                    packageName: "com.netease.mrzh.huawei",
+                    sdkVersion: "6.1.0.301",
+                },
+                honor_sdk: {
+                    appId: "104451293",
+                    cpId: "109999802650",
+                    packageName: "com.netease.mrzh.honor",
+                    sdkVersion: "2.0.15.301",
+                },
+                nearme_vivo: {
+                    gamePackage: "com.netease.mrzh.vivo",
+                    sdkVersion: "4.7.2.0",
+                },
+                myapp: {
+                    wxAppId: "wx0e002353baf972cb",
+                    offerId: "1106958946",
+                    sdkVersion: "2.2.2",
+                },
+            },
         },
     };
 
@@ -672,6 +700,7 @@
         const def = {
             panelGame: DEFAULT_GAME_ID,
             redirectGame: DEFAULT_GAME_ID,
+            qrRemember: false,
             games: {},
             pendingBridgeQr: null,
             lastQrSauth: null,
@@ -707,6 +736,7 @@
             return {
                 panelGame: resolveGameId(parsed.panelGame),
                 redirectGame: resolveGameId(parsed.redirectGame),
+                qrRemember: Boolean(parsed.qrRemember),
                 games,
                 pendingBridgeQr: isPlainObject(parsed.pendingBridgeQr) ? parsed.pendingBridgeQr : null,
                 lastQrSauth: isPlainObject(parsed.lastQrSauth) ? parsed.lastQrSauth : null,
@@ -2661,6 +2691,7 @@
 
     function handleMpayConfigResponse(rawGameId) {
         const sid = shortMpayGameId(rawGameId);
+        const qrRemember = Boolean(loadState().qrRemember);
         const statusCode = getResponseStatus($response);
         const rawBody = typeof $response.body === "string" ? $response.body : "";
         let diag = "http=" + statusCode + " game=" + (sid || "?");
@@ -2670,6 +2701,7 @@
                 const cfg = data && data.game && data.game.config;
                 if (isPlainObject(cfg)) {
                     cfg.qrcode_login_allow_third_party_channel = true;
+                    if (qrRemember) cfg.web_token_persist = true;
                     const modules = cfg.modules;
                     if (isPlainObject(modules)) {
                         if (isPlainObject(modules.login)) {
@@ -2687,9 +2719,13 @@
                             qr.allow_third_party_channel = true;
                             qr.allow_scan_mobile_qrcode = true;
                             qr.only_allow_ios_scan = false;
+                            if (qrRemember) {
+                                qr.web_token_persist = 1;
+                                qr.web_token_persist_3party = 1;
+                            }
                         }
                     }
-                    diag += " patched=ok";
+                    diag += " patched=ok" + (qrRemember ? " qrRem=1" : "");
                     log("mpay config", diag);
                     return doneOnce({ body: JSON.stringify(data) });
                 }
@@ -2850,6 +2886,7 @@
         }
 
         let diag = "passthrough http=" + statusCode + (reqGameId ? " game=" + reqGameId : "");
+        let modifiedBody = null;
         if (statusCode === 200 && rawBody) {
             try {
                 const obj = JSON.parse(rawBody);
@@ -2886,11 +2923,21 @@
                         diag += " noSauth(fmt=" + fmt + ",extKeys=" + extraKeys + ")";
                     }
                 }
+                if (u && Boolean(state.qrRemember)) {
+                    if (!isPlainObject(obj.ext_info)) obj.ext_info = {};
+                    obj.ext_info.is_remember = true;
+                    if (isPlainObject(u.pc_ext_info)) {
+                        u.pc_ext_info.is_remember = true;
+                    }
+                    modifiedBody = JSON.stringify(obj);
+                    diag += " qrRem=1";
+                }
             } catch (e) {
                 diag += " parseErr=" + String(e && e.message ? e.message : e);
             }
         }
         log("mpay exchange_token", diag);
+        if (modifiedBody !== null) return doneOnce({ body: modifiedBody });
         return doneOnce({});
     }
 
@@ -3324,6 +3371,7 @@
         return {
             gameId: gid,
             gameName: game ? game.name : gid,
+            qrRemember: Boolean(state.qrRemember),
             games,
             activeMode: gs.activeMode,
             modes: list,
@@ -3341,6 +3389,14 @@
 .wrap{max-width:520px;margin:0 auto}h1{font-size:20px;margin:0 0 4px}.sub{font-size:13px;color:var(--muted);margin:0 0 14px}
 .head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 6px}.head h1{margin:0}
 .gh{font-size:12px;font-weight:600;color:var(--accent);text-decoration:none;background:#eef2ff;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.opt .ot{font-size:14px;font-weight:600}.opt .od{font-size:12px;color:var(--muted);margin-top:2px}
+.sw{position:relative;display:inline-block;width:44px;height:26px;flex:0 0 44px}
+.sw input{opacity:0;width:0;height:0;position:absolute}
+.sw span{position:absolute;inset:0;background:#d1d5db;border-radius:999px;transition:.2s;cursor:pointer}
+.sw span:before{content:"";position:absolute;width:22px;height:22px;left:2px;top:2px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.sw input:checked+span{background:var(--accent)}
+.sw input:checked+span:before{transform:translateX(18px)}
 .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
 .tab{appearance:none;border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:12px;padding:8px 12px;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .tab.active{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -3369,6 +3425,13 @@ select,input{padding:8px 10px;border-radius:8px;border:1px solid var(--border);f
     <a class="gh" href="https://github.com/Naptila/netease-android" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
   </div>
   <p class="sub">先选择游戏再切换或登录渠道，彻底杀掉对应游戏后台重开即可；官服安卓 / 官服 iOS 走正常登录，已登录第三方渠道服时点「渠道服秒登(扫码)」即可免官服号进服。</p>
+  <div class="card opt">
+    <div>
+      <div class="ot">记住扫码账号</div>
+      <div class="od">开启后扫码登录会持久化保存账号，下次重启免扫码（通用全部网易游戏）</div>
+    </div>
+    <label class="sw"><input type="checkbox" id="qrRemToggle"><span></span></label>
+  </div>
   <div class="tabs" id="gameTabs"></div>
   <div id="list">加载中...</div>
 </div>
@@ -3508,6 +3571,7 @@ async function refresh(){
   const st=await api("status");
   curGame=st.gameId||curGame;
   curGameName=st.gameName||curGame||"当前游戏";
+  document.getElementById("qrRemToggle").checked=Boolean(st.qrRemember);
   const tabsEl=document.getElementById("gameTabs");
   if(Array.isArray(st.games)&&st.games.length){
     tabsEl.innerHTML=st.games.map(g=>{
@@ -3534,6 +3598,12 @@ async function refresh(){
     return '<div class="card'+(m.active?' active':'')+'"><div class="row"><div class="title">'+esc(m.name)+'</div>'+badge+'</div><div class="desc">'+esc(m.desc)+'</div><div class="acct">'+acct+'</div>'+subSel+'<div class="btns">'+btns+'</div></div>';
   }).join("");
 }
+document.getElementById("qrRemToggle").addEventListener("change",async e=>{
+  const on=e.target.checked;
+  const r=await api("qr_remember?on="+(on?"1":"0"));
+  e.target.checked=Boolean(r.qrRemember);
+  toast(r.qrRemember?"已开启记住扫码账号，重启游戏生效":"已关闭记住扫码账号，重启游戏生效");
+});
 document.getElementById("gameTabs").addEventListener("click",e=>{
   const b=e.target.closest("button[data-game]");if(!b)return;
   const g=b.dataset.game;if(!g||g===curGame)return;
@@ -3681,6 +3751,12 @@ refresh();
         }
 
         if (path === "/api/status") return jsonReply(200, summarizeState(state, gid));
+        if (path === "/api/qr_remember") {
+            const v = String(q.on || "").toLowerCase();
+            state.qrRemember = v === "1" || v === "true";
+            saveState(state);
+            return jsonReply(200, { ok: true, qrRemember: state.qrRemember });
+        }
         if (path === "/api/mode") {
             const id = String(q.id || "");
             if (getModesForGame(gid).some((m) => m.id === id)) {
