@@ -25,12 +25,12 @@
  * Safari Panel URL:
  *   https://mgbsdk.matrix.netease.com/netease-panel
  *
- * MitM Hostnames (4):
- *   mgbsdk.matrix.netease.com, service.mkey.163.com, m.4399api.com, joint.vivo.com.cn
+ * MitM Hostnames (5):
+ *   mgbsdk.matrix.netease.com, mgb-g37.unisdk.netease.com, service.mkey.163.com, m.4399api.com, joint.vivo.com.cn
  *
  * Shadowrocket Script Rules (bind BOTH `http-request` and `http-response`, both `requires-body=1`, `timeout=20`):
  *   Pattern:
- *     ^https://(?:mgbsdk\.matrix\.netease\.com/(?:[a-z0-9_]+/sdk/uni_sauth|netease-panel(?:/.*)?)|service\.mkey\.163\.com/mpay/(?:games/[^/]+/(?:login_methods|config)|api/qrcode/(?:create_login|query)|api/users/(?:login/qrcode/exchange_token|.*))|m\.4399api\.com/openapi/oauth-callback\.html|joint\.vivo\.com\.cn/game-subaccount-login)(?:\?.*)?$
+ *     ^https://(?:mgbsdk\.matrix\.netease\.com/(?:[a-z0-9_]+/sdk/uni_sauth|netease-panel(?:/.*)?)|mgb-[a-z0-9_]+\.unisdk\.netease\.com/[a-z0-9_]+/sdk/uni_sauth|service\.mkey\.163\.com/mpay/(?:games/[^/]+/(?:login_methods|config)|api/qrcode/(?:create_login|query)|api/users/(?:login/qrcode/exchange_token|.*))|m\.4399api\.com/openapi/oauth-callback\.html|joint\.vivo\.com\.cn/game-subaccount-login)(?:\?.*)?$
  */
 (() => {
     "use strict";
@@ -193,6 +193,91 @@
                 },
             },
         },
+        h55: {
+            gameId: "h55",
+            name: "第五人格",
+            signKey: "SvShWXDcmogbZJoU3YWe3Su3Ci-mCRcw",
+            injectPlatformProp: true,
+            channels: {
+                "4399com": {
+                    gameKey: "114816",
+                    bid: "com.netease.dwrg.m4399",
+                    sdkVersion: "3.16.0",
+                },
+                bilibili_sdk: {
+                    biliGameId: "301",
+                    appKey: "h9Ejat5tFh81cq8",
+                    sdkVersion: "5.9.6",
+                },
+                huawei: {
+                    appId: "100129243",
+                    cpId: "900086000000106632",
+                    packageName: "com.netease.dwrg.huawei",
+                    sdkVersion: "6.1.0.301",
+                },
+                honor_sdk: {
+                    appId: "104450525",
+                    cpId: "109999802650",
+                    packageName: "com.netease.dwrg.honor",
+                    sdkVersion: "2.0.14.301",
+                },
+                nearme_vivo: {
+                    gamePackage: "com.netease.dwrg5.vivo",
+                    sdkVersion: "4.7.2.0",
+                },
+                myapp: {
+                    wxAppId: "wxc88a4fdf253cb98c",
+                    offerId: "1106682786",
+                    sdkVersion: "2.2.2",
+                },
+                uc_platform: {
+                    ucGameId: 800051,
+                    versionCode: 262401653,
+                    versionName: "2026.0828.1653",
+                    sdkVersion: "9.7.10.0",
+                },
+            },
+        },
+        g37: {
+            gameId: "g37",
+            name: "阴阳师",
+            signKey: "67NZ2Sw4p_QHNoSi1XTm7fJSb0-fpQVf",
+            useSimulatorBridge: true,
+            channels: {
+                "4399com": {
+                    gameKey: "114816",
+                    bid: "com.netease.onmyoji.m4399",
+                    sdkVersion: "3.12.2",
+                },
+                bilibili_sdk: {
+                    biliGameId: "166",
+                    appKey: "8dd76735d22d4191b4eefdc3152f79ac",
+                    sdkVersion: "5.9.6",
+                },
+                huawei: {
+                    appId: "10531189",
+                    cpId: "900086000000106632",
+                    packageName: "com.netease.onmyoji.huawei",
+                    sdkVersion: "6.1.0.301",
+                    extraSdkInfo: true,
+                },
+                honor_sdk: {
+                    appId: "104451104",
+                    cpId: "109999802650",
+                    packageName: "com.netease.onmyoji.honor",
+                    sdkVersion: "2.0.14.301",
+                },
+                nearme_vivo: {
+                    gamePackage: "com.netease.onmyoji.vivo",
+                    sdkVersion: "4.7.2.0",
+                },
+                myapp: {
+                    wxAppId: "wx29b9e58996008b84",
+                    offerId: "1105545164",
+                    sdkVersion: "2.2.2",
+                },
+            },
+        },
     };
 
     const MODES = [
@@ -212,7 +297,7 @@
     const BRIDGE_TOKEN = "netease_qr_bridge_token";
     const BRIDGE_CODE_PREFIX = "netease_qr_bridge_";
 
-    const SAUTH_RE = /^https:\/\/mgbsdk\.matrix\.netease\.com(\/([a-z0-9_]+)\/sdk\/uni_sauth)(\?[^#]*)?$/;
+    const SAUTH_RE = /^https:\/\/(?:mgbsdk\.matrix\.netease\.com|mgb-[a-z0-9_]+\.unisdk\.netease\.com)(\/([a-z0-9_]+)\/sdk\/uni_sauth)(\?[^#]*)?$/;
     const PANEL_RE = /^https:\/\/mgbsdk\.matrix\.netease\.com\/netease-panel(\/[^?#]*)?(?:\?([^#]*))?$/;
     const M4399_CB_RE = /^https:\/\/m\.4399api\.com\/openapi\/oauth-callback\.html(?:\?([^#]*))?$/;
     const VIVO_CB_RE = /^https:\/\/joint\.vivo\.com\.cn\/game-subaccount-login(?:\?([^#]*))?$/;
@@ -1402,6 +1487,18 @@
         saveState(state);
         if (!authData) return null;
 
+        const playerLevel = String(authData.playerLevel !== undefined ? authData.playerLevel : "1");
+        const extraData = cfg.extraSdkInfo
+            ? JSON.stringify({
+                playerLevel,
+                sdk_info: {
+                    transtition_version: 1,
+                    openId: String(authData.openId || ""),
+                    accessToken: String(cred.accessToken || ""),
+                },
+            })
+            : playerLevel;
+
         return {
             channel: "huawei",
             sdkVersion: cfg.sdkVersion,
@@ -1412,15 +1509,15 @@
             extraReq: {
                 is_unisdk_guest: 0,
                 anonymous: "",
-                get_access_token: "0",
-                extra_data: String(authData.playerLevel !== undefined ? authData.playerLevel : "1"),
+                get_access_token: cfg.extraSdkInfo ? "1" : "0",
+                extra_data: extraData,
                 timestamp: String(authData.ts),
                 realname: JSON.stringify({ realname_type: 0, duration: 0 }),
             },
             extraSeed: {
                 anonymous: "",
-                get_access_token: "0",
-                extra_data: String(authData.playerLevel !== undefined ? authData.playerLevel : "1"),
+                get_access_token: cfg.extraSdkInfo ? "1" : "0",
+                extra_data: extraData,
                 timestamp: String(authData.ts),
                 realname: JSON.stringify({ realname_type: 0, duration: 0 }),
             },
@@ -2982,6 +3079,62 @@
         }
     }
 
+    function buildSimulatorSauthStr(seedObj, loginCh, appCh, username, strictValues, uid) {
+        const orderedKeys = [
+            "gameid", "login_channel", "app_channel", "platform", "username",
+            "udid", "sessionid", "sdk_version", "ip", "aim_info",
+            "deviceid", "get_access_token", "client_login_sn",
+            "source_app_channel", "source_platform",
+            "version", "pay_channel", "uid", "sdkuid", "full_uid", "session", "device_id",
+        ];
+        const skipKeys = {
+            sdk_udid: 1, channel_gameid: 1, sdk_ext_info: 1,
+            hostid: 1, sdklog: 1, is_unisdk_guest: 1,
+        };
+        const m = {};
+        for (const k of Object.keys(seedObj || {})) {
+            if (!skipKeys[k] && seedObj[k] !== undefined && seedObj[k] !== null) {
+                m[k] = seedObj[k];
+            }
+        }
+        const finalUid = String(uid || m.sdkuid || "");
+        if (username) {
+            m.username = username;
+            m.full_uid = username;
+        }
+        if (loginCh) m.login_channel = loginCh;
+        if (appCh) {
+            m.app_channel = appCh;
+            m.pay_channel = appCh;
+            if (!m.source_app_channel) m.source_app_channel = appCh;
+        }
+        if (!m.source_platform && m.platform) m.source_platform = m.platform;
+        if (m.sdk_version) m.version = m.sdk_version;
+        if (finalUid) {
+            m.uid = finalUid;
+            m.sdkuid = finalUid;
+        }
+        if (m.sessionid !== undefined && m.sessionid !== null) m.session = m.sessionid;
+        if (m.deviceid !== undefined && m.deviceid !== null) m.device_id = m.deviceid;
+
+        const parts = [];
+        const seen = {};
+        const encodeVal = (k, v) => {
+            const s = quoteStrict(v);
+            return (k === "username" || k === "full_uid") ? s.replace(/%40/g, "@") : s;
+        };
+        for (const k of orderedKeys) {
+            if (Object.prototype.hasOwnProperty.call(m, k)) {
+                parts.push(k + "=" + encodeVal(k, m[k]));
+                seen[k] = 1;
+            }
+        }
+        for (const k of Object.keys(m)) {
+            if (!seen[k]) parts.push(k + "=" + encodeVal(k, m[k]));
+        }
+        return parts.join("&");
+    }
+
     async function handleUniSauthRequest(match) {
         const pathGameId = match[2] || "";
         const planKey = SAUTH_PLAN_PREFIX + pathGameId;
@@ -3034,16 +3187,18 @@
                 ? state.lastQrSauth
                 : null;
         const recentNeteaseQr = recentQrCh === "netease";
+        const useSimBridge = Boolean(gameProfile.useSimulatorBridge);
+        const staleSimulator = useSimBridge && payload.login_channel === "netease_simulator";
         let staleChannelFixed = false;
-        if ((mode === "official" || mode === "ios") && recentNeteaseQr && payload.login_channel !== "netease") {
-            // Clear stale in-memory 3rd-party login_channel left over from an earlier channel session
+        if ((mode === "official" || mode === "ios") && ((recentNeteaseQr && payload.login_channel !== "netease") || staleSimulator)) {
+            // Clear stale in-memory 3rd-party / simulator login_channel left over from an earlier session
             payload = Object.assign({}, payload, {
                 login_channel: "netease",
                 app_channel: "app_store",
                 source_app_channel: "app_store",
             });
             staleChannelFixed = true;
-            log("uni_sauth fix_stale_channel", "restored netease after netease QR scan (" + pathGameId + ")");
+            log("uni_sauth fix_stale_channel", "restored netease (" + pathGameId + ")");
         }
         const isScannedThirdParty =
             mode === "official" &&
@@ -3052,16 +3207,30 @@
 
         // Mode: 网易官服iOS (keep native iOS, do not rewrite to Android)
         if (mode === "ios") {
-            clearTransientSlot(planKey);
             if (recentQrSauth) {
                 state.lastQrSauth = null;
                 saveState(state);
+            }
+            const needIosReset = Boolean(gameProfile.injectPlatformProp || useSimBridge);
+            if (needIosReset) {
+                writeTransientSlot(planKey, {
+                    ts: Date.now(),
+                    kind: "ios_reset",
+                    gameId: pathGameId,
+                    useSimulatorBridge: useSimBridge,
+                });
+            } else {
+                clearTransientSlot(planKey);
             }
             if (staleChannelFixed) {
                 const fixedBody = JSON.stringify(payload);
                 headers[signKeyName] = hmacSha256Hex(gameProfile.signKey, signPrefix + fixedBody + gasSuffix);
                 updateContentLength(headers, fixedBody);
                 return doneOnce({ headers, body: fixedBody });
+            }
+            if (needIosReset) {
+                log("uni_sauth ios_reset_plan", pathGameId);
+                return doneOnce({});
             }
             return passthrough("ios_native(" + pathGameId + ":" + payload.platform + "/" + payload.login_channel + ")");
         }
@@ -3071,7 +3240,29 @@
             if (payload.platform !== "ios" || payload.login_channel !== "netease") {
                 return passthrough("official_skip(" + pathGameId + ":" + payload.platform + "/" + payload.login_channel + ")");
             }
-            const rewritten = Object.assign({}, payload, { platform: "ad" });
+            const rewritten = useSimBridge
+                ? Object.assign({}, payload, {
+                    platform: "ad",
+                    app_channel: "netease",
+                    source_app_channel: "netease",
+                    source_platform: "ad",
+                    sdk_version: "5.21.0",
+                })
+                : Object.assign({}, payload, { platform: "ad" });
+            if (useSimBridge) {
+                delete rewritten.channel_gameid;
+                if (typeof rewritten.sdk_ext_info === "string" && rewritten.sdk_ext_info) {
+                    try {
+                        const ext = JSON.parse(rewritten.sdk_ext_info);
+                        if (isPlainObject(ext)) {
+                            ext.app_channel = "netease";
+                            ext.cp = "a";
+                            ext.cv = "5.21.0";
+                            rewritten.sdk_ext_info = JSON.stringify(ext);
+                        }
+                    } catch (_) {}
+                }
+            }
             const rewrittenBody = JSON.stringify(rewritten);
             const newSign = hmacSha256Hex(gameProfile.signKey, signPrefix + rewrittenBody + gasSuffix);
             headers[signKeyName] = newSign;
@@ -3085,7 +3276,11 @@
                 kind: "official",
                 gameId: pathGameId,
                 uid: String(payload.sdkuid || ""),
+                sessionToken: String(rewritten.sessionid || ""),
+                seedObj: seed,
                 seedJson: JSON.stringify(seed),
+                injectPlatformProp: Boolean(gameProfile.injectPlatformProp),
+                useSimulatorBridge: useSimBridge,
             });
             return doneOnce({ headers, body: rewrittenBody });
         }
@@ -3217,6 +3412,8 @@
             uid: session.uid,
             sessionToken: session.session,
             strictUrlEncodeValues: Boolean(session.strictUrlEncodeValues),
+            injectPlatformProp: Boolean(gameProfile.injectPlatformProp),
+            useSimulatorBridge: useSimBridge,
             diag: session.diag,
             seedObj,
         });
@@ -3240,6 +3437,48 @@
         const rawBody = typeof $response.body === "string" ? $response.body : "";
         let finalBody = rawBody;
 
+        if (plan.kind === "ios_reset") {
+            try {
+                const respObj = JSON.parse(rawBody);
+                if (statusCode === 200 && isPlainObject(respObj) && (respObj.code === 200 || respObj.code === "200")) {
+                    const loginObj = JSON.parse(base64DecodeUtf8(respObj.unisdk_login_json));
+                    if (isPlainObject(loginObj)) {
+                        let props = loginObj.props;
+                        let asStr = false;
+                        if (props === undefined || props === null) props = {};
+                        else if (typeof props === "string") { asStr = true; props = JSON.parse(props); }
+                        if (isPlainObject(props)) {
+                            const resetProps = { PLATFORM: "ios" };
+                            if (plan.useSimulatorBridge) {
+                                resetProps.LOGIN_CHANNEL = "netease";
+                                resetProps.APP_CHANNEL = "app_store";
+                                resetProps.PAY_CHANNEL = "app_store";
+                                resetProps.SOURCE_APP_CHANNEL = "app_store";
+                                resetProps.SOURCE_PLATFORM = "ios";
+                                if (typeof loginObj.sdkuid === "string" && loginObj.sdkuid) {
+                                    resetProps.UID = loginObj.sdkuid;
+                                    resetProps.UIN = loginObj.sdkuid;
+                                }
+                                if (typeof loginObj.username === "string" && loginObj.username) {
+                                    resetProps.FULL_UID = loginObj.username;
+                                    resetProps.FULL_UIN = loginObj.username;
+                                }
+                            }
+                            for (const k of Object.keys(props)) {
+                                if (Object.prototype.hasOwnProperty.call(resetProps, k.toUpperCase())) delete props[k];
+                            }
+                            Object.assign(props, resetProps);
+                            loginObj.props = asStr ? JSON.stringify(props) : props;
+                            respObj.unisdk_login_json = base64EncodeUtf8(JSON.stringify(loginObj));
+                            finalBody = JSON.stringify(respObj);
+                        }
+                    }
+                }
+            } catch (_) {}
+            log("uni_sauth ios_reset [" + pathGameId + "]", "http=" + statusCode);
+            return finalBody !== rawBody ? doneOnce({ body: finalBody }) : doneOnce({});
+        }
+
         if (plan.kind === "official") {
             try {
                 const respObj = JSON.parse(rawBody);
@@ -3251,10 +3490,32 @@
                         if (props === undefined || props === null) props = {};
                         else if (typeof props === "string") { asStr = true; props = JSON.parse(props); }
                         if (isPlainObject(props)) {
-                            for (const k of Object.keys(props)) {
-                                if (k.toUpperCase() === "SAUTH_JSON") delete props[k];
+                            const backfill = { SAUTH_JSON: plan.seedJson };
+                            if (plan.injectPlatformProp || plan.useSimulatorBridge) {
+                                backfill.PLATFORM = "ad";
                             }
-                            props.SAUTH_JSON = plan.seedJson;
+                            if (plan.useSimulatorBridge) {
+                                const seedObj = isPlainObject(plan.seedObj) ? plan.seedObj : JSON.parse(plan.seedJson || "{}");
+                                const uname = (typeof loginObj.username === "string" && loginObj.username) ? loginObj.username : "";
+                                const finalUid = String(loginObj.sdkuid || plan.uid || "");
+                                if (uname) {
+                                    backfill.FULL_UID = uname;
+                                    backfill.FULL_UIN = uname;
+                                }
+                                backfill.SAUTH_STR = buildSimulatorSauthStr(seedObj, "netease", "netease", uname, false, finalUid);
+                                backfill.LOGIN_CHANNEL = "netease_simulator";
+                                backfill.APP_CHANNEL = "netease";
+                                backfill.PAY_CHANNEL = "netease";
+                                backfill.SOURCE_APP_CHANNEL = "netease";
+                                backfill.SOURCE_PLATFORM = "ad";
+                                backfill.UID = finalUid;
+                                backfill.UIN = finalUid;
+                                backfill.SESSION = String(plan.sessionToken || "");
+                            }
+                            for (const k of Object.keys(props)) {
+                                if (Object.prototype.hasOwnProperty.call(backfill, k.toUpperCase())) delete props[k];
+                            }
+                            Object.assign(props, backfill);
                             loginObj.props = asStr ? JSON.stringify(props) : props;
                             respObj.unisdk_login_json = base64EncodeUtf8(JSON.stringify(loginObj));
                             finalBody = JSON.stringify(respObj);
@@ -3278,11 +3539,14 @@
                 const loginObj = JSON.parse(base64DecodeUtf8(respObj.unisdk_login_json));
                 if (isPlainObject(loginObj) && isPlainObject(plan.seedObj)) {
                     const seedJson = JSON.stringify(plan.seedObj);
+                    const finalUid = String(loginObj.sdkuid || plan.uid);
                     const strMap = Object.assign({}, plan.seedObj);
                     if (typeof loginObj.username === "string") strMap.username = loginObj.username;
-                    const sauthStr = plan.strictUrlEncodeValues
-                        ? Object.keys(strMap).map((k) => k + "=" + quoteStrict(strMap[k])).join("&")
-                        : encodeUrlQueryAllowed(Object.keys(strMap).map((k) => k + "=" + String(strMap[k])).join("&"));
+                    const sauthStr = plan.useSimulatorBridge
+                        ? buildSimulatorSauthStr(plan.seedObj, plan.loginCh, plan.appCh, typeof loginObj.username === "string" ? loginObj.username : "", Boolean(plan.strictUrlEncodeValues), finalUid)
+                        : plan.strictUrlEncodeValues
+                            ? Object.keys(strMap).map((k) => k + "=" + quoteStrict(strMap[k])).join("&")
+                            : encodeUrlQueryAllowed(Object.keys(strMap).map((k) => k + "=" + String(strMap[k])).join("&"));
 
                     let props = loginObj.props;
                     let asStr = false;
@@ -3290,11 +3554,10 @@
                     else if (typeof props === "string") { asStr = true; props = JSON.parse(props); }
 
                     if (isPlainObject(props)) {
-                        const finalUid = String(loginObj.sdkuid || plan.uid);
                         const backfill = {
                             SAUTH_JSON: seedJson,
                             SAUTH_STR: sauthStr,
-                            LOGIN_CHANNEL: plan.loginCh,
+                            LOGIN_CHANNEL: plan.useSimulatorBridge ? "netease_simulator" : plan.loginCh,
                             APP_CHANNEL: plan.appCh,
                             SOURCE_APP_CHANNEL: plan.appCh,
                             SOURCE_PLATFORM: "ad",
@@ -3306,8 +3569,13 @@
                             EXT_ACCESS_TOKEN: "",
                             EXT_ACCOUNT_ID: "",
                         };
+                        if (plan.useSimulatorBridge) backfill.PAY_CHANNEL = plan.appCh;
                         if (typeof loginObj.username === "string" && loginObj.username) {
                             backfill.FULL_UIN = loginObj.username;
+                            if (plan.useSimulatorBridge) backfill.FULL_UID = loginObj.username;
+                        }
+                        if (plan.injectPlatformProp || plan.useSimulatorBridge) {
+                            backfill.PLATFORM = "ad";
                         }
                         for (const k of Object.keys(props)) {
                             if (Object.prototype.hasOwnProperty.call(backfill, k.toUpperCase())) delete props[k];
