@@ -13,9 +13,10 @@
  *        5. huawei        - 华为渠道服 (扫码/本机网页登录 + ST 实时签发 gameAuthSign)
  *        6. honor_sdk     - 荣耀渠道服 (扫码/本机网页登录 + configLogin / ST 续期)
  *        7. nearme_vivo   - VIVO 渠道服 (Safari 登录捕获 Cookie + 小号选择)
- *        8. myapp         - 应用宝（微信）渠道服 (微信扫码 + refresh_token 续期)
- *        9. myapp_qq      - 应用宝（QQ）渠道服 (QQ 扫码/一键授权)
- *       10. uc_platform   - 九游渠道服 (控制台短信验证码登录 + refreshLogin 自动续期 + 多账号选择)
+ *        8. oppo          - OPPO 渠道服 (Safari 登录 OPPO 欢太账号 + 小号选择)
+ *        9. myapp         - 应用宝（微信）渠道服 (微信扫码 + refresh_token 续期)
+ *       10. myapp_qq      - 应用宝（QQ）渠道服 (QQ 扫码/一键授权)
+ *       11. uc_platform   - 九游渠道服 (控制台短信验证码登录 + refreshLogin 自动续期 + 多账号选择)
  *   B. Zero-Official-Account QR Auto-Bridge:
  *      - Active automatically for any game whose current mode is a logged-in third-party channel;
  *        automatically disabled in `official` and `ios` modes (normal QR scan).
@@ -26,12 +27,12 @@
  * Safari Panel URL:
  *   https://mgbsdk.matrix.netease.com/netease-panel
  *
- * MitM Hostnames (5):
- *   mgbsdk.matrix.netease.com, mgb-g37.unisdk.netease.com, service.mkey.163.com, m.4399api.com, joint.vivo.com.cn
+ * MitM Hostnames (9):
+ *   mgbsdk.matrix.netease.com, mgb-g37.unisdk.netease.com, service.mkey.163.com, m.4399api.com, joint.vivo.com.cn, muc.heytap.com, safe.heytap.com, id.heytap.com, titan.heytap.com
  *
  * Shadowrocket Script Rules (bind BOTH `http-request` and `http-response`, both `requires-body=1`, `timeout=20`):
  *   Pattern:
- *     ^https://(?:mgbsdk\.matrix\.netease\.com/(?:[a-z0-9_]+/sdk/uni_sauth|netease-panel(?:/.*)?)|mgb-[a-z0-9_]+\.unisdk\.netease\.com/[a-z0-9_]+/sdk/uni_sauth|service\.mkey\.163\.com/mpay/(?:games/[^/]+/(?:login_methods|config)|api/qrcode/(?:create_login|query)|api/users/(?:login/qrcode/exchange_token|.*))|m\.4399api\.com/openapi/oauth-callback\.html|joint\.vivo\.com\.cn/game-subaccount-login)(?:\?.*)?$
+ *     ^https://(?:mgbsdk\.matrix\.netease\.com/(?:[a-z0-9_]+/sdk/uni_sauth|netease-panel(?:/.*)?)|mgb-[a-z0-9_]+\.unisdk\.netease\.com/[a-z0-9_]+/sdk/uni_sauth|service\.mkey\.163\.com/mpay/(?:games/[^/]+/(?:login_methods|config)|api/qrcode/(?:create_login|query)|api/users/(?:login/qrcode/exchange_token|.*))|m\.4399api\.com/openapi/oauth-callback\.html|joint\.vivo\.com\.cn/game-subaccount-login|(?:muc|safe|id|titan)\.heytap\.com/(?!.*\.(?:js|css|png|jpg|jpeg|gif|webp|svg|ico|woff2?|ttf|eot|map|mp4|webm)(?:\?|$)).*)(?:\?.*)?$
  */
 (() => {
     "use strict";
@@ -92,6 +93,38 @@
             useUrl: "https://joint.vivo.com.cn/h5/union/use",
             ua: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/105.0.0.0 Safari/537.36 Edg/105.0.1343.27",
         },
+        oppo: {
+            channel: "oppo",
+            loginUrl: "https://muc.heytap.com/account-external-sdk/login",
+            webviewUa:
+                "Mozilla/5.0 (Linux; Android 12.0.0; MI=8 Build/V417IR; wv) " +
+                "AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/101.0.4951.61 " +
+                "Safari/537.36 DayNight/0 ColorOSVersion/ language/zh languageTag/zh-CN " +
+                "locale/zh_CN timeZone/Asia/Shanghai model/MI appPackageName/com.heytap.htms " +
+                "appVersion/2012701 foldMode/ largeScreen/false displayWidth/1600 displayHeight/864 " +
+                "realScreenWidth/1600 realScreenHeight/900 navHeight/72 isThird/1 X-BusinessSystem/other " +
+                "hardwareType/Mobile isMagicWindow/0 isTalkBackState/0 JSBridge/2 ClientType/UserCenter " +
+                "usercenter/2.1.27_efe796d_250819_outgoing_dom_f91d222_250808 WebFitMethod/1 switchHost/1 " +
+                "localstorageEncrypt/1 deepThemeColor/rgba(0,189,19,1.0) themeColor/rgba(0,189,19,1.0) " +
+                "isPanel/0 regionCode/CN Business/account",
+            pkgAccountSdk: "com.oplus.account.open.sdk",
+            pkgHost: "com.heytap.htms",
+            appVersion: 2012701,
+            appVersionStr: "2012701",
+            bizk: "3cd48b0c781835478b0a1783a9eff0c9",
+            bizkSecret: "6CyfIPKEDKF0RIR3fdtFsQ==",
+            bizAppKey: "cd73441423364d90a6ac6fe2bc727542",
+            appId: "31288517",
+            pkgNameSign: "00e7ec6745698936072925f64fc2a3e8",
+            openAccountBase: "https://uc-client-cn.heytapmobi.com",
+            authVerifyBase: "https://client-uc.heytapmobi.com",
+            gameSdkBase: "https://isdk.heytapmobi.com",
+            sign2Oak: "a78b923440df20ce",
+            sign2Salt: "a31cfccd172003e00f5ac59c95387a3b",
+            rsaBlobStoreNew:
+                "STORENEW" +
+                "MIICeAIBADANBgkqhkiG9w0BAQEFAASCAmIwggJeAgEAAoGBANYFY/UJGSzhIhpx6YM5KJ9yRHc7YeURxzb9tDvJvMfENHlnP3DtVkOIjERbpsSd76fjtZnMWY60TpGLGyrNkvuV40L15JQhHAo9yURpPQoI0eg3SLFmTEI/MUiPRCwfwYf2deqKKlsmMSysYYHX9JiGzQuWiYZaawxprSuiqDGvAgMBAAECgYEAtQ0QV00gGABISljNMy5aeDBBTSBWG2OjxJhxLRbndZM81OsMFysgC7dq+bUS6ke1YrDWgsoFhRxxTtx/2gDYciGp/c/h0Td5pGw7T9W6zo2xWI5oh1WyTnn0Xj17O9CmOk4fFDpJ6bapL+fyDy7gkEUChJ9+p66WSAlsfUhJ2TECQQD5sFWMGE2IiEuz4fIPaDrNSTHeFQQr/ZpZ7VzB2tcG7GyZRx5YORbZmX1jR7l3H4F98MgqCGs88w6FKnCpxDK3AkEA225CphAcfyiH0ShlZxEXBgIYt3V8nQuc/g2KJtiV6eeFkxmOMHbVTPGkARvt5VoPYEjwPTg43oqTDJVtlWagyQJBAOvEeJLno9aHNExvznyD4/pR4hec6qqLNgMyIYMfHCl6d3UodVvC1HO1/nMPl+4GvuRnxuoBtxj/PTe7AlUbYPMCQQDOkf4sVv58tqslO+I6JNyHy3F5RCELtuMUR6rG5x46FLqqwGQbO8ORq+m5IZHTV/Uhr4h6GXNwDQRh1EpVW0gBAkAp/v3tPI1riz6UuG0I6uf5er26yl5evPyPrjrD299L4Qy/1EIunayC7JYcSGlR01+EDYYgwUkec+QgrRC/NstV",
+        },
         myapp: {
             channel: "myapp",
             sigMagic: "5C2F##3[6$^(68#%#D3E96;]35q#FB46",
@@ -150,6 +183,10 @@
                     gamePackage: "com.netease.sky.vivo",
                     sdkVersion: "4.7.2.0",
                 },
+                oppo: {
+                    packageName: "com.netease.sky.nearme.gamecenter",
+                    sdkVersion: "6070105",
+                },
                 myapp: {
                     wxAppId: "wx365db603f56bf4da",
                     offerId: "1109425751",
@@ -189,6 +226,10 @@
                     gamePackage: "com.netease.mrzh.vivo",
                     sdkVersion: "4.7.2.0",
                 },
+                oppo: {
+                    packageName: "com.netease.mrzh.nearme.gamecenter",
+                    sdkVersion: "6070105",
+                },
                 myapp: {
                     wxAppId: "wx0e002353baf972cb",
                     offerId: "1106958946",
@@ -227,6 +268,10 @@
                 nearme_vivo: {
                     gamePackage: "com.netease.dwrg5.vivo",
                     sdkVersion: "4.7.2.0",
+                },
+                oppo: {
+                    packageName: "com.netease.dwrg.nearme.gamecenter",
+                    sdkVersion: "6070105",
                 },
                 myapp: {
                     wxAppId: "wxc88a4fdf253cb98c",
@@ -274,6 +319,10 @@
                     gamePackage: "com.netease.onmyoji.vivo",
                     sdkVersion: "4.7.2.0",
                 },
+                oppo: {
+                    packageName: "com.netease.onmyoji.nearme.gamecenter",
+                    sdkVersion: "6070105",
+                },
                 myapp: {
                     wxAppId: "wx29b9e58996008b84",
                     offerId: "1105545164",
@@ -291,6 +340,7 @@
         { id: "huawei", name: "华为渠道服", desc: "华为扫码或本机网页登录", auth: "qr_web" },
         { id: "honor_sdk", name: "荣耀渠道服", desc: "荣耀扫码或本机网页登录", auth: "qr_web" },
         { id: "nearme_vivo", name: "VIVO 渠道服", desc: "Safari 登录 VIVO 账号 + 支持切换小号", auth: "redirect" },
+        { id: "oppo", name: "OPPO 渠道服", desc: "Safari 登录 OPPO 欢太账号 + 支持切换小号", auth: "redirect" },
         { id: "myapp", name: "应用宝（微信）", desc: "微信扫码授权", auth: "qr_img" },
         { id: "myapp_qq", name: "应用宝（QQ）", desc: "QQ 扫码或本机 QQ 授权", auth: "qr_web" },
         { id: "uc_platform", name: "九游渠道服", desc: "手机号短信验证码登录", auth: "sms" },
@@ -305,6 +355,9 @@
     const PANEL_RE = /^https:\/\/mgbsdk\.matrix\.netease\.com\/netease-panel(\/[^?#]*)?(?:\?([^#]*))?$/;
     const M4399_CB_RE = /^https:\/\/m\.4399api\.com\/openapi\/oauth-callback\.html(?:\?([^#]*))?$/;
     const VIVO_CB_RE = /^https:\/\/joint\.vivo\.com\.cn\/game-subaccount-login(?:\?([^#]*))?$/;
+    const OPPO_BRIDGE_RE = /^https:\/\/muc\.heytap\.com\/__oppo_bridge(\/[^?#]*)(?:\?([^#]*))?$/i;
+    const OPPO_WEB_RE = /^https:\/\/(?:muc|safe|id|titan)\.heytap\.com(\/[^?#]*)(?:\?([^#]*))?$/i;
+    const OPPO_STATIC_RE = /\.(?:js|css|png|jpg|jpeg|gif|webp|svg|ico|woff2?|ttf|eot|map|json|mp4|webm)(?:\?|$)/i;
     const MPAY_LOGIN_METHODS_RE = /^https:\/\/service\.mkey\.163\.com\/mpay\/games\/([^/?#]+)\/login_methods(?:\?[^#]*)?$/;
     const MPAY_CONFIG_RE = /^https:\/\/service\.mkey\.163\.com\/mpay\/games\/([^/?#]+)\/config(?:\?[^#]*)?$/;
     const MPAY_CREATE_LOGIN_RE = /^https:\/\/service\.mkey\.163\.com\/mpay\/api\/qrcode\/create_login(?:\?[^#]*)?$/;
@@ -705,14 +758,17 @@
         for (const k of Object.keys(headers)) {
             if (k.toLowerCase() !== "set-cookie") continue;
             const raw = headers[k];
-            const items = Array.isArray(raw) ? raw : String(raw).split(/,\s*(?=[^;,=\s]+=)/);
-            for (const item of items) {
-                const first = String(item).split(";")[0];
-                const eq = first.indexOf("=");
-                if (eq <= 0) continue;
-                const name = first.slice(0, eq).trim();
-                const val = first.slice(eq + 1).trim();
-                if (name) out[name] = val;
+            const rawList = Array.isArray(raw) ? raw : [raw];
+            for (const entry of rawList) {
+                const items = String(entry).split(/,\s*(?=[^;,=\s]+=)/);
+                for (const item of items) {
+                    const first = String(item).split(";")[0];
+                    const eq = first.indexOf("=");
+                    if (eq <= 0) continue;
+                    const name = first.slice(0, eq).trim();
+                    const val = first.slice(eq + 1).trim();
+                    if (name) out[name] = val;
+                }
             }
         }
         return out;
@@ -801,6 +857,7 @@
             qrRemember: false,
             games: {},
             pendingBridgeQr: null,
+            pendingOppoWeb: null,
             lastQrSauth: null,
             lastQrChannel: null,
         };
@@ -837,6 +894,7 @@
                 qrRemember: Boolean(parsed.qrRemember),
                 games,
                 pendingBridgeQr: isPlainObject(parsed.pendingBridgeQr) ? parsed.pendingBridgeQr : null,
+                pendingOppoWeb: isPlainObject(parsed.pendingOppoWeb) ? parsed.pendingOppoWeb : null,
                 lastQrSauth: isPlainObject(parsed.lastQrSauth) ? parsed.lastQrSauth : null,
                 lastQrChannel: isPlainObject(parsed.lastQrChannel) ? parsed.lastQrChannel : null,
             };
@@ -1964,6 +2022,769 @@
             },
             diag,
         };
+    }
+
+    // ── Channel 5b: OPPO ──────────────────────────────────────
+
+    let oppoRsqSeq = Math.floor(Date.now() / 1000) % 100000;
+
+    function formatOppoDatePrefix() {
+        const d = new Date();
+        const p2 = (n) => (n < 10 ? "0" : "") + n;
+        return String(d.getFullYear()).slice(-2) + p2(d.getMonth() + 1) + p2(d.getDate()) + p2(d.getHours());
+    }
+
+    function ensureOppoDevice(state, gameId, deviceIdOverride) {
+        const gs = getGameState(state, gameId);
+        const prev = isPlainObject(gs.devices.oppo) ? gs.devices.oppo : {};
+        const guidUuid = (typeof prev.guidUuid === "string" && prev.guidUuid) ? prev.guidUuid : randomHex(32);
+        const vaid = (typeof prev.vaid === "string" && /^\d{8}[0-9a-f]{32}$/.test(prev.vaid))
+            ? prev.vaid
+            : (formatOppoDatePrefix() + guidUuid.slice(0, 32));
+        const udid = (typeof prev.udid === "string" && prev.udid) ? prev.udid : randomHex(32);
+        const devId = (typeof deviceIdOverride === "string" && deviceIdOverride)
+            ? deviceIdOverride
+            : String(prev.deviceId || "");
+        const changed = !prev.guidUuid || !prev.vaid || !prev.udid || devId !== String(prev.deviceId || "");
+        const dev = {
+            guidUuid,
+            vaid,
+            udid,
+            deviceId: devId,
+            guid: CHANNEL_COMMON.oppo.pkgHost + guidUuid,
+        };
+        if (changed) {
+            gs.devices.oppo = { guidUuid, vaid, udid, deviceId: devId };
+            saveState(state);
+        }
+        return dev;
+    }
+
+    function oppoBuildVipHeaders(dev) {
+        const oc = CHANNEL_COMMON.oppo;
+        const rawXDevice = { wd: 1600, ht: 900, devicetype: "Mobile" };
+        const rawXApp = {
+            ucVersion: 0,
+            ucPackage: "",
+            acVersion: 200202,
+            acPackage: oc.pkgAccountSdk,
+            payVersion: 0,
+            appPackage: oc.pkgHost,
+            deviceId: dev.deviceId,
+            appVersion: oc.appVersion,
+            instantVersion: "",
+            hostPackage: oc.pkgHost,
+            hostVersion: oc.appVersion,
+            fromHT: "true",
+            overseaClient: "false",
+            foldMode: "",
+        };
+        const rawXContext = {
+            country: "CN",
+            maskRegion: "CN",
+            timeZone: "Asia/Shanghai",
+            locale: "zh_CN",
+        };
+        const rawXSdk = {
+            sdkName: "UCBasic",
+            sdkBuildTime: "2024-01-16 14:58:22",
+            sdkVersionName: "2.0.8",
+            headerRevisedVersion: 1,
+        };
+        const rawXSys = {
+            romVersion: "0",
+            osVersion: "12.0.0",
+            androidVersion: "31",
+            osVersionCode: "31",
+            osBuildTime: 1752315442000,
+            uid: "0",
+            utype: "P",
+            betaEnv: false,
+            rpname: "dipper",
+            rotaver: "0",
+            guid: dev.guid,
+        };
+        const rawXSystem = {
+            uid: "0",
+            usn: "",
+            utype: "P",
+            rpname: "dipper",
+            rotaver: "0",
+        };
+        const rawXDeviceInfo = {
+            model: "MI",
+            ht: 900,
+            wd: 1600,
+            brand: "Xiaomi",
+            hardwareType: "Mobile",
+            nfc: false,
+            lsd: false,
+        };
+        const emptySec = JSON.stringify({
+            imei: "",
+            imei1: "",
+            mac: "",
+            serialNum: "",
+            serial: "",
+            wifissid: "",
+            hasPermission: false,
+            deviceName: "",
+            marketName: "",
+        });
+        return {
+            "Ext-App": "/" + oc.appVersionStr + "/" + oc.pkgHost,
+            "Ext-Instant-Version": "",
+            "Ext-Mobile": "//" + dev.deviceId + "/1/CN",
+            "Ext-System": "MI/12.0.0/2/Xiaomi//CHINA+MOBILE/200202/",
+            "X-APP": quoteStrict(JSON.stringify(rawXApp)),
+            "X-BIZ-PACKAGE": oc.pkgHost,
+            "X-BIZ-VERSION": "2.1.27_efe796d_250819_outgoing_dom",
+            "X-BusinessSystem": "other",
+            "X-Client-Country": "CN",
+            "X-Client-Device": dev.deviceId,
+            "X-Client-GUID": dev.guid,
+            "X-Client-HTOSVersion": "0",
+            "X-Client-Locale": "zh_CN",
+            "X-Client-Timezone": "Asia/Shanghai",
+            "X-Client-package": oc.pkgAccountSdk,
+            "X-Context": quoteStrict(JSON.stringify(rawXContext)),
+            "X-Device": base64EncodeUtf8(JSON.stringify(rawXDevice)),
+            "X-Device-Info": quoteStrict(JSON.stringify(rawXDeviceInfo)),
+            "X-From-HT": "true",
+            "X-Op-Upgrade": "true",
+            "X-SDK": quoteStrict(JSON.stringify(rawXSdk)),
+            "X-SDK-TYPE": "open",
+            "X-SDK-VERSION": "2.2.2",
+            "X-Safety": emptySec,
+            "X-Security": emptySec,
+            "X-Sys": quoteStrict(JSON.stringify(rawXSys)),
+            "X-Sys-TalkBackState": "false",
+            "X-System": base64EncodeUtf8(JSON.stringify(rawXSystem)),
+            "accept-language": "zh-CN",
+        };
+    }
+
+    function oppoBuildEnvParamMinimal() {
+        const nowMs = Date.now();
+        const upMs = Math.floor(Math.random() * 7200000) + 600000;
+        const payload = {
+            SysInfo: {
+                osVersion: "V10.0.11.0",
+                romVersion: "V417IR release-keys",
+                apiVersion: 31,
+                secVersion: "2018-10-01",
+                bootloaderVersion: "unknown",
+                usbStatus: false,
+                curTime: nowMs,
+                upTime: upMs,
+                activeTime: upMs,
+            },
+            DevInfo: {
+                buildID: "1.0.0.0",
+                model: "MI",
+                product: "dipper",
+                brand: "Xiaomi",
+                hwName: "Xiaomi",
+                platform: "phone",
+            },
+            NetInfo: {
+                networkType: "",
+                cellIP: "",
+                isVpn: false,
+                vpnIP: "",
+            },
+            EnvInfo: {
+                isRoot: false,
+                isVirtual: false,
+                vmApp: "",
+                hookFrame: false,
+                hookMethods: false,
+                isFileExist: false,
+                OSisDebuggable: false,
+                roSecure: 1,
+            },
+            HardInfo: {
+                screenSize: "1600,900",
+                screenDpi: 240,
+                cpuID: "fp asimd aes pmull sha1 sha2 crc32 atomics,ARMv8 processor rev 1 (aarch64),8,placeholder,null",
+                cpuType: "arm64-v8a,armeabi-v7a,armeabi",
+                btName: "NOP",
+                btMac: null,
+            },
+            OtherInfo: {
+                batteryStatus: "charging",
+                batteryPresent: true,
+                batteryHealth: 2,
+                sdkVersion: "1.1.0",
+            },
+        };
+        return quoteStrict(JSON.stringify(payload));
+    }
+
+    function oppoBuildEnvInfoPkg(deviceId) {
+        const oc = CHANNEL_COMMON.oppo;
+        return JSON.stringify({
+            appId: oc.appId,
+            deviceId: String(deviceId || ""),
+            envParam: oppoBuildEnvParamMinimal(),
+            pkgName: oc.pkgAccountSdk,
+            pkgNameSign: oc.pkgNameSign,
+        });
+    }
+
+    function oppoJavaValueToString(value) {
+        if (value === null || value === undefined) return "null";
+        if (typeof value === "boolean") return value ? "true" : "false";
+        if (Array.isArray(value)) return "[" + value.map(oppoJavaValueToString).join(", ") + "]";
+        if (isPlainObject(value)) {
+            const keys = Object.keys(value).sort();
+            return "{" + keys.map((k) => oppoJavaValueToString(k) + "=" + oppoJavaValueToString(value[k])).join(", ") + "}";
+        }
+        return String(value);
+    }
+
+    function oppoSignOpenAccount(fields) {
+        const parts = [];
+        for (const name of Object.keys(fields || {})) {
+            const value = fields[name];
+            if (name === "sign" || value === null || value === undefined) continue;
+            if (typeof value === "string" && !value.trim()) continue;
+            if (Array.isArray(value) && value.length === 0) continue;
+            if (isPlainObject(value) && Object.keys(value).length === 0) continue;
+            parts.push(name + "=" + oppoJavaValueToString(value) + "&");
+        }
+        parts.sort((a, b) => {
+            const al = a.toLowerCase();
+            const bl = b.toLowerCase();
+            return al < bl ? -1 : al > bl ? 1 : 0;
+        });
+        const src = parts.join("");
+        const withKey = (!src || src.endsWith("&"))
+            ? (src + "key=" + CHANNEL_COMMON.oppo.bizkSecret)
+            : (src + "&key=" + CHANNEL_COMMON.oppo.bizkSecret);
+        return md5Hex(withKey);
+    }
+
+    async function oppoPostOpenAccount(baseUrl, pathStr, dev, payloadFields, extraHeaders) {
+        const headers = oppoBuildVipHeaders(dev);
+        headers.is_open_account = "true";
+        headers.Accept = "application/json";
+        headers["X-Protocol-Ver"] = "3.0";
+        headers["X-Protocol-Version"] = "3.0";
+        headers["Content-Type"] = "application/json; charset=UTF-8";
+        for (const drop of ["X-Key", "X-I-V", "X-Security", "X-Safety", "X-Protocol", "X-Session-Ticket"]) {
+            delete headers[drop];
+        }
+        if (isPlainObject(extraHeaders)) Object.assign(headers, extraHeaders);
+        const url = baseUrl.replace(/\/+$/, "") + "/" + pathStr.replace(/^\/+/, "");
+        const resp = await fetchDirect(url, "POST", headers, JSON.stringify(payloadFields));
+        try { return JSON.parse(resp.body || "{}"); } catch (_) { return {}; }
+    }
+
+    async function oppoBuildVerifyUrl(dev, param) {
+        const oc = CHANNEL_COMMON.oppo;
+        const p = isPlainObject(param) ? param : {};
+        const fields = {
+            mspBizK: String(p.bizk || ""),
+            mspBizSec: String(p.bizs || ""),
+            appId: String(p.appId || "") || "3574817",
+            ssoId: "",
+            businessId: String(p.businessId || ""),
+            deviceId: "",
+            userToken: "",
+            processToken: String(p.processToken || ""),
+            captchaCode: "",
+            envParam: oppoBuildEnvParamMinimal(),
+            isBiometricClear: true,
+            isLockScreenClear: false,
+            validateSdkVersion: "2.2.1",
+            duid: dev.guid,
+            source: "app",
+            bizk: oc.bizk,
+            timestamp: Date.now(),
+        };
+        fields.sign = oppoSignOpenAccount(fields);
+        const resp = await oppoPostOpenAccount(oc.authVerifyBase, "api/v2/business/authentication/auth", dev, fields, {
+            "X-Sys-TalkBackState": "false",
+            "X-BusinessSystem": "other",
+            "X-Client-package": oc.pkgHost,
+            "Ext-Mobile": "///1/CN",
+            "X-Client-DUID": dev.guid,
+        });
+        const data = isPlainObject(resp.data) ? resp.data : (isPlainObject(resp.result) ? resp.result : {});
+        const verifyUrl = String(data.verificationUrl || "");
+        if (!verifyUrl) throw new Error("OPPO 获取安全校验页地址失败");
+        return verifyUrl;
+    }
+
+    async function oppoAuthorizeOpenAccount(dev, idToken) {
+        const oc = CHANNEL_COMMON.oppo;
+        const fields = {
+            bizk: oc.bizk,
+            timestamp: Date.now(),
+            envInfo: oppoBuildEnvInfoPkg(dev.deviceId),
+            accountIdToken: String(idToken),
+            bizAppKey: oc.bizAppKey,
+        };
+        fields.sign = oppoSignOpenAccount(fields);
+        return oppoPostOpenAccount(oc.openAccountBase, "api/authorize", dev, fields);
+    }
+
+    async function oppoRefreshOpenAccount(dev, loginResp) {
+        const oc = CHANNEL_COMMON.oppo;
+        const accountToken = isPlainObject(loginResp.accountToken) ? loginResp.accountToken : {};
+        const secMap = isPlainObject(loginResp.secondaryTokenMap) ? loginResp.secondaryTokenMap : null;
+        const hostSec = secMap && secMap[oc.pkgHost] ? String(secMap[oc.pkgHost]) : "";
+        const pkgSignMap = hostSec ? { [oc.pkgHost]: hostSec } : null;
+        const fields = {
+            bizk: oc.bizk,
+            timestamp: Date.now(),
+            refreshToken: String(accountToken.refreshToken || ""),
+            ssoid: String(loginResp.ssoid || ""),
+            primaryToken: String(loginResp.primaryToken || ""),
+            packageSignMap: pkgSignMap,
+            refreshTicket: String(loginResp.refreshTicket || ""),
+            envInfo: oppoBuildEnvInfoPkg(dev.deviceId),
+            accessToken: String(accountToken.accessToken || ""),
+        };
+        fields.sign = oppoSignOpenAccount(fields);
+        return oppoPostOpenAccount(oc.openAccountBase, "api/token/refresh", dev, fields);
+    }
+
+    function oppoPickSecondaryToken(cred) {
+        const oc = CHANNEL_COMMON.oppo;
+        const lr = isPlainObject(cred && cred.loginResp) ? cred.loginResp : null;
+        const sec1 = lr && isPlainObject(lr.secondaryTokenMap) ? lr.secondaryTokenMap : null;
+        const sec2 = isPlainObject(cred && cred.secondaryTokenMap) ? cred.secondaryTokenMap : null;
+        if (sec1 && sec1[oc.pkgHost]) return String(sec1[oc.pkgHost]);
+        if (sec2 && sec2[oc.pkgHost]) return String(sec2[oc.pkgHost]);
+        for (const m of [sec1, sec2]) {
+            if (!m) continue;
+            const keys = Object.keys(m);
+            if (keys.length === 1 && m[keys[0]]) return String(m[keys[0]]);
+        }
+        return "";
+    }
+
+    function oppoBuildGameSdkHeaders(pathStr, queryStr, fullUrl, dev, sdkVer) {
+        const oc = CHANNEL_COMMON.oppo;
+        const ua = quoteStrict("Xiaomi/M2102K1AC/32/12/unknown/" + sdkVer + "/2401/" + sdkVer);
+        const ocs = quoteStrict("Xiaomi/M2102K1AC/32/12/unknown/" + sdkVer + "/unknown/" + sdkVer);
+        const tMs = String(Date.now());
+        const deviceIdHdr = "///" + dev.vaid;
+        const prefix = oc.sign2Oak + oc.sign2Salt + ocs + tMs + deviceIdHdr + pathStr + queryStr;
+        const sign = md5Hex(prefix + String(prefix.length) + oc.rsaBlobStoreNew);
+        oppoRsqSeq += 1;
+        return {
+            Accept: "application/json; charset=UTF-8",
+            "User-Agent": ua,
+            t: tMs,
+            id: deviceIdHdr,
+            udid: dev.udid,
+            oaid: "",
+            vaid: dev.vaid,
+            MkMixId: "",
+            ocs,
+            ch: "2401",
+            oak: oc.sign2Oak,
+            locale: "-;cn",
+            rom: "unknown",
+            pid: "1001",
+            country: "CN",
+            sdkversion: String(sdkVer),
+            sdkType: "0",
+            net: "wifi",
+            sign,
+            appversion: "2.0.15",
+            appid: "OPPO#1001#CN",
+            ouidStatus: "false",
+            clientTime: tMs,
+            ct: tMs,
+            h: "900",
+            w: "1600",
+            rsq: String(oppoRsqSeq),
+            extOriginalUrl: fullUrl,
+        };
+    }
+
+    async function oppoCallGameSdkLogin(pkgName, secondaryToken, dev, sdkVer) {
+        const pathStr = "/gamesdk/v2/user/login";
+        const queryStr = encodeForm({ adId: "", pkgName, token: secondaryToken });
+        const fullUrl = CHANNEL_COMMON.oppo.gameSdkBase + pathStr + "?" + queryStr;
+        const resp = await fetchDirect(fullUrl, "GET", oppoBuildGameSdkHeaders(pathStr, queryStr, fullUrl, dev, sdkVer));
+        if (Number(resp.statusCode) !== 200) throw new Error("OPPO GameSDK user/login HTTP " + resp.statusCode);
+        const j = JSON.parse(resp.body || "{}");
+        const userDto = isPlainObject(j.userDto) ? j.userDto : (isPlainObject(j.user_dto) ? j.user_dto : {});
+        const rawAccounts = Array.isArray(j.gameAccounts) ? j.gameAccounts : (Array.isArray(j.game_accounts) ? j.game_accounts : []);
+        return {
+            code: String(j.code !== undefined && j.code !== null ? j.code : ""),
+            msg: String(j.msg || ""),
+            ticket: String(j.ticket || ""),
+            userName: String(userDto.userName || userDto.user_name || ""),
+            age: Number(userDto.age || 0) || 0,
+            fallbackAccounts: rawAccounts.map((a) => ({
+                accountId: String(a.id || a.accountId || ""),
+                accountName: String(a.accountName || a.account_name || ""),
+                roleName: "",
+                loginTime: 0,
+            })).filter((a) => a.accountId),
+        };
+    }
+
+    async function oppoCallGameSdkLatestRole(pkgName, secondaryToken, dev, sdkVer) {
+        const pathStr = "/gamesdk/v2/user/account-latest-role";
+        const queryStr = encodeForm({ pkgName, token: secondaryToken });
+        const fullUrl = CHANNEL_COMMON.oppo.gameSdkBase + pathStr + "?" + queryStr;
+        const resp = await fetchDirect(fullUrl, "GET", oppoBuildGameSdkHeaders(pathStr, queryStr, fullUrl, dev, sdkVer));
+        if (Number(resp.statusCode) !== 200) throw new Error("OPPO GameSDK latest-role HTTP " + resp.statusCode);
+        const j = JSON.parse(resp.body || "{}");
+        const rawList = Array.isArray(j.accountMsgDtoList) ? j.accountMsgDtoList : (Array.isArray(j.account_msg_dto_list) ? j.account_msg_dto_list : []);
+        const accounts = rawList.map((a) => ({
+            accountId: String(a.accountId || a.account_id || a.id || ""),
+            accountName: String(a.accountName || a.account_name || ""),
+            roleName: String(a.roleName || a.role_name || ""),
+            loginTime: Number(a.loginTime || a.login_time || 0) || 0,
+        })).filter((a) => a.accountId);
+        return {
+            code: String(j.code !== undefined && j.code !== null ? j.code : ""),
+            msg: String(j.msg || ""),
+            accounts,
+        };
+    }
+
+    function oppoFormatRoleAccounts(accounts) {
+        const arr = [];
+        const map = {};
+        const usedLabels = {};
+        let guIndex = 0;
+        for (const a of accounts || []) {
+            let base = "";
+            if (a.accountName && a.accountName.indexOf("GU") === 0) {
+                guIndex += 1;
+                base = a.roleName ? ("默认账号" + guIndex + " (" + a.roleName + ")") : ("默认账号" + guIndex);
+            } else if (a.accountName) {
+                base = a.accountName;
+            } else if (a.roleName) {
+                base = a.roleName;
+            } else {
+                base = a.accountId;
+            }
+            const label = usedLabels[base] ? (base + " (" + a.accountId + ")") : base;
+            usedLabels[label] = 1;
+            map[a.accountId] = label;
+            arr.push({ subOpenId: a.accountId, nickName: label });
+        }
+        return { subAccounts: arr, labelMap: map };
+    }
+
+    function oppoBuildInjectScript(dev, gameId) {
+        const oc = CHANNEL_COMMON.oppo;
+        const ok = (data) => ({ code: 0, msg: "success!", data });
+        const methodResults = {
+            "accountExternalSdk.getSDKConfig": ok({
+                bizk: oc.bizk,
+                brand: "other",
+                business: oc.pkgHost,
+                country: "CN",
+                envInfo: JSON.stringify({
+                    appId: oc.appId,
+                    deviceId: dev.deviceId,
+                    envParam: "",
+                    pkgName: oc.pkgAccountSdk,
+                    pkgNameSign: oc.pkgNameSign,
+                }),
+            }),
+            "vip.getClientContext": ok({
+                ColorOsVersion: "0",
+                GUID: dev.guid,
+                appVersion: 0,
+                buzRegion: "",
+                deviceId: dev.guid,
+                deviceRegion: "CN",
+                fromPackageName: oc.pkgHost,
+                isHTExp: false,
+                language: "zh",
+                languageTag: "zh-CN",
+                locale: "zh_CN",
+                model: "MI",
+                openId: dev.guid,
+                packagename: oc.pkgHost,
+                payApkVersionCode: 0,
+                romBuildDisplay: "V417IR release-keys",
+                timeZone: "Asia/Shanghai",
+            }),
+            "account.getCurrentDomain": ok({ domain: oc.openAccountBase }),
+            "vip.reportWebLog": ok({}),
+            "vip.setClientTitle": ok({}),
+            "accountExternalSdk.getSupportThirdLoginTypes": ok({ loginTypes: "[]" }),
+            "accountExternalSdk.isOpLogin": { code: 5999, msg: "handleJsApi failed! exception", data: {} },
+            "account.getClientHeader": { code: 1, msg: "unsupported operation!", data: {} },
+            "vip.setTitle": { code: 1, msg: "unsupported operation!", data: {} },
+            "vip.getToken": ok({
+                accountName: "",
+                classifyByAge: "",
+                country: "",
+                ssoid: "",
+                ssoid_s: "",
+                token: "",
+                token_s: "",
+            }),
+            "vip.getHeaderJson": ok(oppoBuildVipHeaders(dev)),
+        };
+        const safeJson = (v) => JSON.stringify(v).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
+        return "(function(){" +
+            "if(window.__neteaseOppoBridge)return;window.__neteaseOppoBridge=1;" +
+            "var UA=" + safeJson(oc.webviewUa) + ";" +
+            "try{Object.defineProperty(Navigator.prototype,'userAgent',{get:function(){return UA;},configurable:true});}catch(e){try{Object.defineProperty(navigator,'userAgent',{get:function(){return UA;},configurable:true});}catch(e2){}}" +
+            "var RES=" + safeJson(methodResults) + ";" +
+            "var PANEL=" + safeJson(PANEL_BASE + "?game=" + encodeURIComponent(gameId)) + ";" +
+            "var isTop=(window===window.top);" +
+            "var obsCb=null,execCb=null,execBiz='',submitting=false,ov=null;" +
+            "function sendCb(cb,obj){if(cb===undefined||cb===null||cb===''||cb==='null'||cb==='undefined')return;var s=JSON.stringify(obj);setTimeout(function(){try{if(window.HeytapJsApi&&typeof window.HeytapJsApi.callback==='function')window.HeytapJsApi.callback(String(cb),s);}catch(e){}},0);}" +
+            "function toast(msg){if(!msg)return;try{var d=document.createElement('div');d.textContent=msg;d.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:8px 14px;border-radius:999px;font-size:13px;z-index:2147483647;max-width:85vw;text-align:center;';document.body.appendChild(d);setTimeout(function(){if(d.parentNode)d.parentNode.removeChild(d);},3000);}catch(e){}}" +
+            "function closeOv(doRefresh){if(ov&&ov.parentNode)ov.parentNode.removeChild(ov);ov=null;if(doRefresh){try{if(typeof window.onRefresh==='function')window.onRefresh();}catch(e){}}}" +
+            "function openOv(url,title){closeOv(false);var w=document.createElement('div');w.style.cssText='position:fixed;inset:0;z-index:2147483646;background:#fff;display:flex;flex-direction:column;';" +
+            "var bar=document.createElement('div');bar.style.cssText='height:44px;background:#1d4ed8;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:14px;font-family:-apple-system,sans-serif;';" +
+            "var sp=document.createElement('span');sp.textContent=title||'OPPO 安全校验';" +
+            "var bt=document.createElement('button');bt.textContent='返回';bt.style.cssText='background:rgba(255,255,255,.2);color:#fff;border:0;border-radius:6px;padding:5px 10px;font-size:13px;';" +
+            "bt.onclick=function(){if(obsCb){var c=obsCb;obsCb=null;sendCb(c,{code:0,msg:'success!',data:{}});closeOv(false);}else{closeOv(true);}};" +
+            "var fr=document.createElement('iframe');fr.src=url;fr.style.cssText='flex:1;width:100%;border:0;';" +
+            "bar.appendChild(sp);bar.appendChild(bt);w.appendChild(bar);w.appendChild(fr);document.body.appendChild(w);ov=w;}" +
+            "function finishLogin(loginResp){if(submitting)return;submitting=true;toast('正在保存 OPPO 账号与角色...');" +
+            "fetch('/__oppo_bridge/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({loginResp:loginResp})})" +
+            ".then(function(r){return r.json();}).then(function(d){if(d&&d.ok){location.replace(d.redirectUrl||PANEL);}else{submitting=false;toast((d&&d.error)||'OPPO 登录保存失败');}})" +
+            ".catch(function(e){submitting=false;toast('请求异常：'+e);});}" +
+            "if(isTop){window.addEventListener('message',function(ev){var d=ev&&ev.data;if(!d||!d.__oppoPopupFinish)return;var p=d.param||{};" +
+            "if(obsCb){var c=obsCb;obsCb=null;sendCb(c,{code:0,msg:'success!',data:p});closeOv(false);return;}" +
+            "var tk=p&&p.data&&p.data.ticket;if(String(p.code)==='200'&&tk&&execCb){var ec=execCb,eb=execBiz;execCb=null;execBiz='';sendCb(ec,{code:0,msg:'success!',data:{businessId:eb,code:'VERIFY_RESULT_CODE_SUCCESS',msg:'success',requestCode:'',ticket:tk}});closeOv(true);return;}" +
+            "var op=p&&p.data&&p.data.operate;if(op&&op.operateType==='loginVerify'&&op.operateSuccess&&p.data&&p.data.needResult){closeOv(true);}});}" +
+            "window.HeytapNativeApi={getNavBarType:function(){return 0;},invoke:function(method,paramStr,cb){" +
+            "var p={};try{if(typeof paramStr==='string'&&paramStr)p=JSON.parse(paramStr);else if(paramStr&&typeof paramStr==='object')p=paramStr;}catch(e){}" +
+            "if(method==='vip.makeToast'){toast(p.content||'');sendCb(cb,{code:0,msg:'success!',data:{}});return true;}" +
+            "if(method==='vip.openAndObserveWebview'){if(!p.content){sendCb(cb,{code:5999,msg:'content is empty',data:{}});return true;}obsCb=cb;openOv(p.content,'OPPO 验证');return true;}" +
+            "if(method==='account.CallMethodExecutor'){execCb=cb;execBiz=String(p.businessId||'');toast('正在拉起安全校验...');" +
+            "fetch('/__oppo_bridge/auth_verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)})" +
+            ".then(function(r){return r.json();}).then(function(d){if(d&&d.ok&&d.verifyUrl)openOv(d.verifyUrl,'OPPO 安全校验');else toast((d&&d.error)||'安全校验初始化失败');})" +
+            ".catch(function(e){toast('安全校验异常：'+e);});return true;}" +
+            "if(method==='vip.onFinish'&&!isTop){try{window.top.postMessage({__oppoPopupFinish:true,param:p},'*');}catch(e){}return true;}" +
+            "if((method==='vip.onFinish'||method==='accountExternalSdk.setToken')&&isTop){var lr=p.loginResp||p;if(lr&&lr.accountToken&&lr.accountToken.idToken){finishLogin(lr);}sendCb(cb,{code:0,msg:'success!',data:{}});return true;}" +
+            "sendCb(cb,RES[method]||{code:-1,msg:'unknown method',data:{}});return true;}};" +
+            "})();";
+    }
+
+    function oppoInjectHtml(html, dev, gameId) {
+        const scriptTag = "<script>" + oppoBuildInjectScript(dev, gameId) + "</script>";
+        if (/<head(?:\s[^>]*)?>/i.test(html)) {
+            return html.replace(/<head(?:\s[^>]*)?>/i, (m) => m + scriptTag);
+        }
+        return scriptTag + html;
+    }
+
+    function isOppoWebActive(state, url) {
+        if (/^https:\/\/muc\.heytap\.com\/account-external-sdk\/login(?:[?#]|$)/i.test(url)) return true;
+        const po = state && state.pendingOppoWeb;
+        return Boolean(isPlainObject(po) && Date.now() - Number(po.createdAt || 0) < 600000);
+    }
+
+    async function completeOppoWebLogin(state, gameId, loginResp) {
+        const gid = resolveGameId(gameId);
+        const game = getGame(gid);
+        const cfg = getChannelCfg(gid, "oppo");
+        if (!cfg) throw new Error("当前游戏未配置 OPPO 渠道");
+        if (!isPlainObject(loginResp) || !isPlainObject(loginResp.accountToken)) {
+            throw new Error("OPPO 登录响应缺少 accountToken");
+        }
+        const idToken = String(loginResp.accountToken.idToken || "");
+        const ssoid = String(loginResp.ssoid || "");
+        if (!idToken || !ssoid) throw new Error("OPPO 登录响应不完整");
+
+        let dev = ensureOppoDevice(state, gid, String(loginResp.deviceId || ""));
+        const authResp = await oppoAuthorizeOpenAccount(dev, idToken);
+        if (!authResp || authResp.success !== true) {
+            throw new Error("OPPO OpenAccount 授权失败");
+        }
+        const serverDevId = isPlainObject(authResp.data) ? String(authResp.data.deviceId || "") : "";
+        if (serverDevId) {
+            loginResp.deviceId = serverDevId;
+            dev = ensureOppoDevice(state, gid, serverDevId);
+        }
+
+        const cred = {
+            loginResp,
+            authorized: true,
+            updatedAt: Date.now(),
+        };
+        const sdkVer = parseInt(cfg.sdkVersion, 10) || 6070105;
+        const secondaryToken = oppoPickSecondaryToken(cred);
+        let displayNick = ssoid;
+
+        if (secondaryToken && cfg.packageName) {
+            try {
+                const loginRes = await oppoCallGameSdkLogin(cfg.packageName, secondaryToken, dev, sdkVer);
+                if (loginRes.userName) displayNick = loginRes.userName;
+                const roleRes = await oppoCallGameSdkLatestRole(cfg.packageName, secondaryToken, dev, sdkVer);
+                const acctList = roleRes.accounts.length > 0 ? roleRes.accounts : loginRes.fallbackAccounts;
+                if (acctList.length > 0) {
+                    const fmt = oppoFormatRoleAccounts(acctList);
+                    cred.subAccounts = fmt.subAccounts;
+                    const sorted = acctList.slice().sort((a, b) => (b.loginTime || 0) - (a.loginTime || 0));
+                    const best = sorted[0];
+                    cred.chosenAccountId = best.accountId;
+                    if (fmt.labelMap[best.accountId]) displayNick = fmt.labelMap[best.accountId];
+                }
+            } catch (_) {}
+        }
+
+        cred.nick = displayNick;
+        const gs = getGameState(state, gid);
+        gs.creds.oppo = cred;
+        gs.activeMode = "oppo";
+        state.panelGame = gid;
+        state.pendingOppoWeb = null;
+        saveState(state);
+        notify((game ? game.name : gid) + " OPPO 登录成功", displayNick, "已切换当前模式为 OPPO");
+        return {
+            ok: true,
+            nick: displayNick,
+            redirectUrl: PANEL_BASE + "?game=" + encodeURIComponent(gid) + "&msg=oppo_ok",
+        };
+    }
+
+    async function prepareOppoSession(state, gameId) {
+        const gid = resolveGameId(gameId);
+        const cfg = getChannelCfg(gid, "oppo");
+        const gs = getGameState(state, gid);
+        const c = gs.creds.oppo;
+        if (!cfg || !c || !isPlainObject(c.loginResp) || !cfg.packageName) return null;
+
+        const cred = Object.assign({}, c);
+        const loginResp = Object.assign({}, c.loginResp);
+        cred.loginResp = loginResp;
+        const sdkVer = parseInt(cfg.sdkVersion, 10) || 6070105;
+        let dev = ensureOppoDevice(state, gid, String(loginResp.deviceId || ""));
+        let secondaryToken = oppoPickSecondaryToken(cred);
+        let diag = "cached";
+
+        let loginRes = null;
+        if (secondaryToken) {
+            try { loginRes = await oppoCallGameSdkLogin(cfg.packageName, secondaryToken, dev, sdkVer); } catch (_) {}
+        }
+        if (!loginRes || (loginRes.code && loginRes.code !== "200") || !loginRes.ticket) {
+            let refreshResp = null;
+            try { refreshResp = await oppoRefreshOpenAccount(dev, loginResp); } catch (_) {}
+            if (!refreshResp || refreshResp.success !== true || !isPlainObject(refreshResp.data)) return null;
+            const d = refreshResp.data;
+            if (isPlainObject(d.secondaryTokenMap) && Object.keys(d.secondaryTokenMap).length > 0) {
+                cred.secondaryTokenMap = Object.assign({}, d.secondaryTokenMap);
+                loginResp.secondaryTokenMap = Object.assign({}, loginResp.secondaryTokenMap || {}, d.secondaryTokenMap);
+            }
+            if (d.deviceId) {
+                loginResp.deviceId = String(d.deviceId);
+                dev = ensureOppoDevice(state, gid, loginResp.deviceId);
+            }
+            secondaryToken = oppoPickSecondaryToken(cred);
+            if (!secondaryToken) return null;
+            loginRes = await oppoCallGameSdkLogin(cfg.packageName, secondaryToken, dev, sdkVer);
+            diag = "rt_ok";
+        }
+        if (!loginRes || (loginRes.code && loginRes.code !== "200") || !loginRes.ticket) return null;
+
+        const roleRes = await oppoCallGameSdkLatestRole(cfg.packageName, secondaryToken, dev, sdkVer);
+        const acctList = roleRes.accounts.length > 0 ? roleRes.accounts : loginRes.fallbackAccounts;
+        if (acctList.length === 0) return null;
+
+        const fmt = oppoFormatRoleAccounts(acctList);
+        cred.subAccounts = fmt.subAccounts;
+        const preferred = String(cred.chosenAccountId || "");
+        const sorted = acctList.slice().sort((a, b) => (b.loginTime || 0) - (a.loginTime || 0));
+        const chosen = acctList.find((a) => a.accountId === preferred) || sorted[0];
+        cred.chosenAccountId = chosen.accountId;
+        cred.nick = fmt.labelMap[chosen.accountId] || loginRes.userName || chosen.accountId;
+        cred.updatedAt = Date.now();
+        gs.creds.oppo = cred;
+        saveState(state);
+
+        const extraDataStr = JSON.stringify({ adv_channel: "0", adid: "0" });
+        const realnameStr = JSON.stringify({ realname_type: 0, age: loginRes.age || 0 });
+        return {
+            channel: "oppo",
+            loginChannel: "oppo",
+            appChannel: "oppo",
+            sdkVersion: String(sdkVer),
+            uid: chosen.accountId,
+            session: loginRes.ticket,
+            escapeSlash: true,
+            extraReq: {
+                is_unisdk_guest: 0,
+                get_access_token: "1",
+                extra_data: extraDataStr,
+                realname: realnameStr,
+            },
+            extraSeed: {
+                extra_data: extraDataStr,
+                realname: realnameStr,
+            },
+            diag,
+        };
+    }
+
+    // ── Channel 5b: OPPO Handlers (Shadowrocket) ──────────────
+
+    async function handleOppoBridgeRequest(subPath) {
+        const state = loadState();
+        const gid = resolveGameId((isPlainObject(state.pendingOppoWeb) && state.pendingOppoWeb.gameId) || state.redirectGame || state.panelGame);
+        let body = {};
+        try { body = JSON.parse($request.body || "{}"); } catch (_) {}
+        try {
+            if (subPath === "/auth_verify") {
+                const dev = ensureOppoDevice(state, gid, "");
+                const verifyUrl = await oppoBuildVerifyUrl(dev, body);
+                return jsonReply(200, { ok: true, verifyUrl });
+            }
+            if (subPath === "/complete") {
+                const res = await completeOppoWebLogin(state, gid, body.loginResp || body);
+                return jsonReply(200, res);
+            }
+            return jsonReply(404, { ok: false, error: "not_found" });
+        } catch (err) {
+            return jsonReply(200, { ok: false, error: String(err && err.message ? err.message : err) });
+        }
+    }
+
+    function handleOppoWebRequest(url) {
+        const state = loadState();
+        if (!isOppoWebActive(state, url) || OPPO_STATIC_RE.test(url)) {
+            return doneOnce({});
+        }
+        const reqHdrs = Object.assign({}, $request.headers || {});
+        const uaKey = findHeaderKey(reqHdrs, "User-Agent");
+        if (uaKey) delete reqHdrs[uaKey];
+        reqHdrs["User-Agent"] = CHANNEL_COMMON.oppo.webviewUa;
+        return doneOnce({ headers: reqHdrs });
+    }
+
+    function handleOppoWebResponse(url) {
+        const state = loadState();
+        if (!isOppoWebActive(state, url) || OPPO_STATIC_RE.test(url)) {
+            return doneOnce({});
+        }
+        const status = getResponseStatus($response);
+        const ct = String(getHeader($response.headers, "Content-Type") || "").toLowerCase();
+        if (status !== 200 || ct.indexOf("text/html") === -1 || typeof $response.body !== "string") {
+            return doneOnce({});
+        }
+        const po = state.pendingOppoWeb;
+        const gid = resolveGameId((isPlainObject(po) && po.gameId) || state.redirectGame || state.panelGame);
+        const dev = ensureOppoDevice(state, gid, "");
+        const cleanedHdrs = Object.assign({}, $response.headers || {});
+        for (const k of Object.keys(cleanedHdrs)) {
+            if (/^(?:x-frame-options|content-security-policy|content-security-policy-report-only|content-length|content-encoding|transfer-encoding)$/i.test(k)) {
+                delete cleanedHdrs[k];
+            }
+        }
+        const injected = oppoInjectHtml($response.body, dev, gid);
+        cleanedHdrs["Content-Length"] = String(utf8ToBytes(injected).length);
+        return doneOnce({ headers: cleanedHdrs, body: injected });
     }
 
     // ── Channel 6: MyApp (WeChat) ─────────────────────────────
@@ -3848,6 +4669,7 @@
                 else if (mode === "huawei") session = await prepareHuaweiSession(state, pathGameId);
                 else if (mode === "honor_sdk") session = await prepareHonorSession(state, pathGameId);
                 else if (mode === "nearme_vivo") session = await prepareVivoSession(state, pathGameId);
+                else if (mode === "oppo") session = await prepareOppoSession(state, pathGameId);
                 else if (mode === "myapp") session = await prepareMyAppSession(state, pathGameId);
                 else if (mode === "myapp_qq") session = await prepareMyAppQqSession(state, pathGameId);
                 else if (mode === "uc_platform") session = await prepareUcSession(state, pathGameId);
@@ -4134,6 +4956,10 @@
                 item.subAccounts = c.subAccounts;
                 item.subOpenId = c.subOpenId || "";
             }
+            if (m.id === "oppo" && c && Array.isArray(c.subAccounts)) {
+                item.subAccounts = c.subAccounts;
+                item.subOpenId = c.chosenAccountId || "";
+            }
             return item;
         });
         return {
@@ -4352,8 +5178,8 @@ async function refresh(){
     const badge=m.active?'<span class="badge">当前生效</span>':(m.loggedIn?'<span class="badge ok">已保存</span>':'<span class="badge off">未登录</span>');
     const acct=m.auth==="none"?"无需额外登录":(m.loggedIn?"已保存账号："+esc(m.nick||"已就绪"):"尚未捕获渠道凭据");
     let subSel="";
-    if(m.id==="nearme_vivo"&&m.subAccounts&&m.subAccounts.length>1){
-      subSel='<div style="margin-bottom:10px"><select data-act="vivo_sub">'+
+    if((m.id==="nearme_vivo"||m.id==="oppo")&&m.subAccounts&&m.subAccounts.length>1){
+      subSel='<div style="margin-bottom:10px"><select data-act="'+(m.id==="oppo"?"oppo_sub":"vivo_sub")+'">'+
         m.subAccounts.map(s=>'<option value="'+esc(s.subOpenId)+'"'+(s.subOpenId===m.subOpenId?' selected':'')+'>小号：'+esc(s.nickName)+'</option>').join("")+
         '</select></div>';
     }
@@ -4388,11 +5214,14 @@ document.getElementById("list").addEventListener("click",e=>{
   else if(act==="uc")openUc();
 });
 document.getElementById("list").addEventListener("change",e=>{
-  const s=e.target.closest('select[data-act="vivo_sub"]');if(s)selectVivoSub(s.value);
+  const s=e.target.closest('select[data-act]');if(!s)return;
+  if(s.dataset.act==="vivo_sub")selectVivoSub(s.value);
+  else if(s.dataset.act==="oppo_sub")selectOppoSub(s.value);
 });
 async function setMode(id){await api("mode?id="+encodeURIComponent(id));toast("已切换，请重启 "+curGameName+" 生效");refresh();}
 async function clearCred(id){await api("clear?id="+encodeURIComponent(id));toast("已清除凭据");refresh();}
 async function selectVivoSub(sub){const r=await api("vivo_sub?sub="+encodeURIComponent(sub));toast(r.ok?"已切换 VIVO 小号":"切换失败");refresh();}
+async function selectOppoSub(sub){const r=await api("oppo_sub?sub="+encodeURIComponent(sub));toast(r.ok?"已切换 OPPO 小号":"切换失败");refresh();}
 async function openQr(ch,name){
   closeQr();activeQrCh=ch;
   document.getElementById("qrTitle").textContent=curGameName+" · "+name;
@@ -4517,6 +5346,17 @@ refresh();
             saveState(state);
             return redirectReply(CHANNEL_COMMON.vivo.loginUrl);
         }
+        if (path === "/start/oppo") {
+            if (!getChannelCfg(gid, "oppo")) {
+                return htmlReply("HTTP/1.1 200 OK", "<h3>当前游戏未配置 OPPO 渠道</h3><p><a href='" + PANEL_PATH + "?game=" + encodeURIComponent(gid) + "'>返回控制面板</a></p>");
+            }
+            ensureOppoDevice(state, gid, "");
+            state.panelGame = gid;
+            state.redirectGame = gid;
+            state.pendingOppoWeb = { gameId: gid, createdAt: Date.now() };
+            saveState(state);
+            return redirectReply(CHANNEL_COMMON.oppo.loginUrl);
+        }
 
         if (path === "/api/status") return jsonReply(200, summarizeState(state, gid));
         if (path === "/api/qr_remember") {
@@ -4560,6 +5400,19 @@ refresh();
             c.nick = (prefix ? prefix + "-" : "") + found.nickName;
             const useRes = await vivoUseSubAccount(cfg, c.cookies || {}, found.subOpenId);
             if (useRes.ok) { c.openToken = useRes.openToken; c.cookies = useRes.cookies; }
+            saveState(state);
+            return jsonReply(200, { ok: true });
+        }
+        if (path === "/api/oppo_sub") {
+            const cfg = getChannelCfg(gid, "oppo");
+            const c = gs.creds.oppo;
+            const sub = String(q.sub || "");
+            if (!cfg || !c || !sub) return jsonReply(400, { ok: false });
+            const found = (c.subAccounts || []).find((s) => s.subOpenId === sub);
+            if (!found) return jsonReply(400, { ok: false });
+            c.chosenAccountId = found.subOpenId;
+            c.nick = found.nickName;
+            c.updatedAt = Date.now();
             saveState(state);
             return jsonReply(200, { ok: true });
         }
@@ -4621,6 +5474,11 @@ refresh();
         const panelMatch = PANEL_RE.exec(url);
         if (panelMatch) return handlePanel(panelMatch[1] || "", panelMatch[2] || "");
 
+        const oppoBridgeMatch = OPPO_BRIDGE_RE.exec(url);
+        if (oppoBridgeMatch) return handleOppoBridgeRequest(oppoBridgeMatch[1] || "");
+
+        if (OPPO_WEB_RE.test(url)) return handleOppoWebRequest(url);
+
         if (MPAY_CREATE_LOGIN_RE.test(url)) return handleMpayCreateLoginRequest();
         if (MPAY_EXCHANGE_TOKEN_RE.test(url)) return handleMpayExchangeTokenRequest();
 
@@ -4645,6 +5503,8 @@ refresh();
 
         const vivoMatch = VIVO_CB_RE.exec(url);
         if (vivoMatch) return handleVivoCallbackResponse(vivoMatch[1] || "");
+
+        if (OPPO_WEB_RE.test(url) && !OPPO_BRIDGE_RE.test(url)) return handleOppoWebResponse(url);
 
         const mpayLmMatch = MPAY_LOGIN_METHODS_RE.exec(url);
         if (mpayLmMatch) return handleMpayLoginMethodsResponse(mpayLmMatch[1] || "");
