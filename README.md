@@ -4,7 +4,7 @@
 > **本项目完全免费，禁止用于任何商业用途。**
 > **本项目为个人独立开源项目，与网易（NetEase）及各渠道平台官方均无任何关联。**
 
-在不越狱、不修改 IPA、不重签名客户端的前提下，通过 **Quantumult X** 或 **Shadowrocket** 订阅规则，使 iOS 原版网易客户端切换登录**安卓官服**或**第三方安卓渠道服**（免登录官服账号），并通用开启网易 MPay 原生扫码登录。
+在不越狱、不修改 IPA、不重签名客户端的前提下，通过 **Quantumult X**、**Shadowrocket** 或 **ProxyPin**（免费）规则，使 iOS 原版网易客户端切换登录**安卓官服**或**第三方安卓渠道服**（免登录官服账号），并通用开启网易 MPay 原生扫码登录。
 
 ## 支持范围
 
@@ -44,9 +44,24 @@
      ```
 3. 首页 **「全局路由」** 建议设为 **直连**（首次拉取远程模块与脚本缓存后即可全程直连）。
 
+## ProxyPin 配置（免费）
+
+1. 在 App Store 下载安装 **ProxyPin**（国区可免费下载）。
+2. 打开 ProxyPin，在底部 **设置 -> HTTPS 代理** 中开启开关，安装根证书并前往 iOS `设置 -> 通用 -> 关于本机 -> 证书信任设置` 信任该证书。
+3. 使用 Safari 下载以下任一脚本配置文件（保存到「文件」）：
+   - **GitHub**：
+     ```text
+     https://raw.githubusercontent.com/Naptila/netease-android/main/proxypin/netease-ios-all-channels.json
+     ```
+   - **国内镜像**：
+     ```text
+     https://dl.naptila.cc/netease/proxypin/netease-ios-all-channels.json
+     ```
+4. 在底部 **配置 -> 脚本**（或左上角抽屉菜单 -> **脚本**）中开启 **启用脚本工具**，点击 **导入** 选择刚下载的 `netease-ios-all-channels.json` 并确认该脚本已开启。
+
 ## 使用方法
 
-1. 开启（或重连）Quantumult X / Shadowrocket。
+1. 开启（或重连）Quantumult X / Shadowrocket / ProxyPin。
 2. 用 **Safari** 打开控制面板，顶部选择游戏并切换模式或完成对应渠道登录：
    ```text
    https://mgbsdk.matrix.netease.com/netease-panel
