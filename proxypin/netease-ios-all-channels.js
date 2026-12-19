@@ -142,7 +142,6 @@ var _NETEASE_ALL = (function () {
 
     const GAMES = {
         ma75: {
-            game_id: "ma75",
             name: "光·遇",
             sign_key: "lM8jwFDFbrbKABNJr3IAKZHyavfDQfHu",
             disable_select_platform: true,
@@ -193,7 +192,6 @@ var _NETEASE_ALL = (function () {
             },
         },
         g66: {
-            game_id: "g66",
             name: "明日之后",
             sign_key: "-BQb6RCHHhYI1ADS6pJigOehE-sITVya",
             channels: {
@@ -230,7 +228,6 @@ var _NETEASE_ALL = (function () {
             },
         },
         h55: {
-            game_id: "h55",
             name: "第五人格",
             sign_key: "SvShWXDcmogbZJoU3YWe3Su3Ci-mCRcw",
             inject_platform_prop: true,
@@ -279,7 +276,6 @@ var _NETEASE_ALL = (function () {
             },
         },
         g37: {
-            game_id: "g37",
             name: "阴阳师",
             sign_key: "67NZ2Sw4p_QHNoSi1XTm7fJSb0-fpQVf",
             use_simulator_bridge: true,
@@ -328,7 +324,6 @@ var _NETEASE_ALL = (function () {
             },
         },
         u5: {
-            game_id: "u5",
             name: "蛋仔派对",
             sign_key: "AFhte0-UFSsBUxO3yaM747mxyQHGiG06",
             inject_platform_prop: true,
@@ -366,7 +361,6 @@ var _NETEASE_ALL = (function () {
             },
         },
         ma78: {
-            game_id: "ma78",
             name: "实况足球",
             sign_key: "QFfWa20Aj-kErIZJULkRbVIvgfSme676",
             inject_platform_prop: true,
