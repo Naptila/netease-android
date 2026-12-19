@@ -293,7 +293,7 @@
             name: "阴阳师",
             signKey: "67NZ2Sw4p_QHNoSi1XTm7fJSb0-fpQVf",
             useSimulatorBridge: true,
-            qrCreateParams: {
+            qr_create_params: {
                 cv: "a5.21.0",
                 app_channel: "netease.mumumnqmacos_cps_dev",
                 qrcode_channel_type: "3",
@@ -4367,7 +4367,7 @@
         const rawGameId = getUrlQueryParam(url, "jf_game_id") || getUrlQueryParam(url, "game_id");
         const sid = shortMpayGameId(rawGameId);
         const game = getGame(sid);
-        const overrides = (game && isPlainObject(game.qrCreateParams)) ? game.qrCreateParams : { cv: MPAY_QR_CV };
+        const overrides = (game && isPlainObject(game.qr_create_params)) ? game.qr_create_params : { cv: MPAY_QR_CV };
         let newUrl = url;
         for (const k of Object.keys(overrides)) {
             newUrl = replaceUrlQueryParam(newUrl, k, overrides[k]);
