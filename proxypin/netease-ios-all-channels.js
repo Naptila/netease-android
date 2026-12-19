@@ -322,20 +322,58 @@ var _NETEASE_ALL = (function () {
                 },
             },
         },
+        u5: {
+            gameId: "u5",
+            name: "蛋仔派对",
+            signKey: "AFhte0-UFSsBUxO3yaM747mxyQHGiG06",
+            injectPlatformProp: true,
+            channels: {
+                "4399com": {
+                    gameKey: "114816",
+                    bid: "com.netease.party.m4399",
+                    sdkVersion: "3.14.4",
+                },
+                huawei: {
+                    appId: "103596439",
+                    cpId: "900086000000106632",
+                    packageName: "com.netease.party.huawei",
+                    sdkVersion: "6.1.0.301",
+                },
+                honor_sdk: {
+                    appId: "786809",
+                    cpId: "786810",
+                    packageName: "com.netease.party.honor",
+                    sdkVersion: "2.0.17.301",
+                },
+                nearme_vivo: {
+                    gamePackage: "com.netease.party.vivo",
+                    sdkVersion: "4.7.2.0",
+                },
+                oppo: {
+                    packageName: "com.netease.party.nearme.gamecenter",
+                    sdkVersion: "6070105",
+                },
+                myapp: {
+                    wxAppId: "wx7869269b36f12fb3",
+                    offerId: "1112051453",
+                    sdkVersion: "2.2.2",
+                },
+            },
+        },
     };
 
     const MODES = [
-        { id: "ios", name: "网易官服iOS", desc: "原生 iOS 登录", auth: "none" },
-        { id: "official", name: "网易官服安卓", desc: "官服安卓登录，支持原生扫码登录", auth: "none" },
-        { id: "4399com", name: "4399 渠道服", desc: "Safari 网页授权", auth: "redirect" },
-        { id: "bilibili_sdk", name: "B 站渠道服", desc: "B站 App 扫码登录", auth: "qr" },
-        { id: "huawei", name: "华为渠道服", desc: "华为扫码或本机网页登录", auth: "qr_web" },
-        { id: "honor_sdk", name: "荣耀渠道服", desc: "荣耀扫码或本机网页登录", auth: "qr_web" },
-        { id: "nearme_vivo", name: "VIVO 渠道服", desc: "Safari 登录 VIVO 账号 + 支持切换小号", auth: "redirect" },
-        { id: "oppo", name: "OPPO 渠道服", desc: "Safari 登录 OPPO 欢太账号 + 支持切换小号", auth: "redirect" },
-        { id: "myapp", name: "应用宝（微信）", desc: "微信扫码授权", auth: "qr_img" },
-        { id: "myapp_qq", name: "应用宝（QQ）", desc: "Safari 网页 / 本机 QQ 授权", auth: "redirect" },
-        { id: "uc_platform", name: "九游渠道服", desc: "手机号短信验证码登录", auth: "sms" },
+        { id: "ios", name: "网易官服iOS", shortName: "官服 iOS", desc: "原生 iOS 登录", auth: "none" },
+        { id: "official", name: "网易官服安卓", shortName: "官服安卓", desc: "官服安卓登录，支持原生扫码登录", auth: "none" },
+        { id: "4399com", name: "4399 渠道服", shortName: "4399", desc: "Safari 网页授权", auth: "redirect" },
+        { id: "bilibili_sdk", name: "B 站渠道服", shortName: "B站", desc: "B站 App 扫码登录", auth: "qr" },
+        { id: "huawei", name: "华为渠道服", shortName: "华为", desc: "华为扫码或本机网页登录", auth: "qr_web" },
+        { id: "honor_sdk", name: "荣耀渠道服", shortName: "荣耀", desc: "荣耀扫码或本机网页登录", auth: "qr_web" },
+        { id: "nearme_vivo", name: "VIVO 渠道服", shortName: "VIVO", desc: "Safari 登录 VIVO 账号 + 支持切换小号", auth: "redirect" },
+        { id: "oppo", name: "OPPO 渠道服", shortName: "OPPO", desc: "Safari 登录 OPPO 欢太账号 + 支持切换小号", auth: "redirect" },
+        { id: "myapp", name: "应用宝（微信）", shortName: "微信", desc: "微信扫码授权", auth: "qr_img" },
+        { id: "myapp_qq", name: "应用宝（QQ）", shortName: "QQ", desc: "Safari 网页 / 本机 QQ 授权", auth: "redirect" },
+        { id: "uc_platform", name: "九游渠道服", shortName: "九游", desc: "手机号短信验证码登录", auth: "sms" },
     ];
 
     const MPAY_QR_CV = "c3.15.0";
@@ -813,7 +851,7 @@ var _NETEASE_ALL = (function () {
     }
 
     function makeEmptyGameState() {
-        return { activeMode: "ios", creds: {}, pendingQr: {}, devices: {} };
+        return { activeMode: "ios", creds: {}, accounts: {}, pendingQr: {}, devices: {} };
     }
 
     function makeDefaultState() {
@@ -837,10 +875,136 @@ var _NETEASE_ALL = (function () {
         const gs = state.games[gid];
         if (typeof gs.activeMode !== "string") gs.activeMode = "ios";
         if (!isPlainObject(gs.creds)) gs.creds = {};
+        if (!isPlainObject(gs.accounts)) gs.accounts = {};
         if (!isPlainObject(gs.pendingQr)) gs.pendingQr = {};
         if (!isPlainObject(gs.devices)) gs.devices = {};
         return gs;
     }
+
+    // ── Multi-Account Credential Store ────────────────────────
+
+    function deriveChannelAccountId(channelId, cred) {
+        if (!isPlainObject(cred)) return "acct_" + String(channelId || "");
+        let raw = "";
+        if (channelId === "4399com" || channelId === "bilibili_sdk") raw = cred.uid;
+        else if (channelId === "huawei") raw = cred.userId;
+        else if (channelId === "honor_sdk") raw = cred.userId || (cred.unionToken && cred.unionToken.openId);
+        else if (channelId === "nearme_vivo") raw = cred.openId || cred.subOpenId;
+        else if (channelId === "oppo") raw = (cred.loginResp && cred.loginResp.ssoid) || cred.chosenAccountId;
+        else if (channelId === "myapp" || channelId === "myapp_qq") raw = cred.openid;
+        else if (channelId === "uc_platform") raw = cred.accountId;
+        const s = String(raw || "").trim();
+        if (s) return s;
+        return String(cred._accountId || ("acct_" + String(channelId || "ch")));
+    }
+
+    function extractChannelUid(channelId, cred) {
+        if (!isPlainObject(cred)) return "";
+        if (channelId === "oppo") {
+            return String(cred.chosenAccountId || (cred.loginResp && cred.loginResp.ssoid) || "");
+        }
+        return String(
+            cred.uid || cred.subOpenId || cred.chosenAccountId || cred.openid ||
+            cred.userId || cred.accountId || (cred.unionToken && cred.unionToken.openId) || ""
+        );
+    }
+
+    function getChannelBucket(gs, channelId) {
+        if (!isPlainObject(gs.creds)) gs.creds = {};
+        if (!isPlainObject(gs.accounts)) gs.accounts = {};
+        const raw = gs.accounts[channelId];
+        if (isPlainObject(raw) && Array.isArray(raw.list)) {
+            const list = raw.list.filter((e) => isPlainObject(e) && e.id && isPlainObject(e.cred));
+            let activeId = typeof raw.activeId === "string" ? raw.activeId : "";
+            if (list.length > 0 && !list.some((e) => e.id === activeId)) {
+                activeId = list[0].id;
+            }
+            return { activeId: list.length ? activeId : "", list };
+        }
+        const legacy = gs.creds[channelId];
+        if (isPlainObject(legacy)) {
+            const id = deriveChannelAccountId(channelId, legacy);
+            return { activeId: id, list: [{ id, cred: legacy }] };
+        }
+        return { activeId: "", list: [] };
+    }
+
+    function persistChannelBucket(gs, channelId, bucket) {
+        if (!isPlainObject(gs.creds)) gs.creds = {};
+        if (!isPlainObject(gs.accounts)) gs.accounts = {};
+        const list = Array.isArray(bucket && bucket.list)
+            ? bucket.list.filter((e) => isPlainObject(e) && e.id && isPlainObject(e.cred))
+            : [];
+        if (list.length === 0) {
+            delete gs.accounts[channelId];
+            delete gs.creds[channelId];
+            return;
+        }
+        let activeId = typeof bucket.activeId === "string" ? bucket.activeId : "";
+        let activeEntry = list.find((e) => e.id === activeId);
+        if (!activeEntry) {
+            activeEntry = list[0];
+            activeId = activeEntry.id;
+        }
+        gs.accounts[channelId] = { activeId, list };
+        gs.creds[channelId] = activeEntry.cred;
+    }
+
+    function getChannelCred(gs, channelId) {
+        const bucket = getChannelBucket(gs, channelId);
+        if (bucket.list.length === 0) return null;
+        const entry = bucket.list.find((e) => e.id === bucket.activeId) || bucket.list[0];
+        return entry ? entry.cred : null;
+    }
+
+    function findChannelCredById(gs, channelId, accountId) {
+        const aid = String(accountId || "").trim();
+        if (!aid) return null;
+        const bucket = getChannelBucket(gs, channelId);
+        const entry = bucket.list.find((e) => e.id === aid);
+        return entry ? entry.cred : null;
+    }
+
+    function saveChannelCred(gs, channelId, cred) {
+        if (!isPlainObject(cred)) return "";
+        const bucket = getChannelBucket(gs, channelId);
+        const id = deriveChannelAccountId(channelId, cred);
+        const copy = Object.assign({}, cred);
+        const idx = bucket.list.findIndex((e) => e.id === id);
+        if (idx >= 0) bucket.list[idx] = { id, cred: copy };
+        else bucket.list.push({ id, cred: copy });
+        bucket.activeId = id;
+        persistChannelBucket(gs, channelId, bucket);
+        return id;
+    }
+
+    function selectChannelAccount(gs, channelId, accountId) {
+        const aid = String(accountId || "").trim();
+        const bucket = getChannelBucket(gs, channelId);
+        if (!aid || !bucket.list.some((e) => e.id === aid)) return false;
+        bucket.activeId = aid;
+        persistChannelBucket(gs, channelId, bucket);
+        return true;
+    }
+
+    function removeChannelAccount(gs, channelId, accountId) {
+        const aid = String(accountId || "").trim();
+        const bucket = getChannelBucket(gs, channelId);
+        const nextList = bucket.list.filter((e) => e.id !== aid);
+        const removed = nextList.length !== bucket.list.length;
+        const nextActive = bucket.activeId === aid
+            ? (nextList.length ? nextList[0].id : "")
+            : bucket.activeId;
+        persistChannelBucket(gs, channelId, { activeId: nextActive, list: nextList });
+        return { removed, remaining: nextList.length, activeId: nextActive };
+    }
+
+    function clearChannelCreds(gs, channelId) {
+        if (isPlainObject(gs.accounts)) delete gs.accounts[channelId];
+        if (isPlainObject(gs.creds)) delete gs.creds[channelId];
+    }
+
+    // ── End Multi-Account Credential Store ────────────────────
 
     function parseState(raw) {
         const def = makeDefaultState();
@@ -856,6 +1020,7 @@ var _NETEASE_ALL = (function () {
                     games[gid] = {
                         activeMode: typeof g.activeMode === "string" ? g.activeMode : "ios",
                         creds: isPlainObject(g.creds) ? g.creds : {},
+                        accounts: isPlainObject(g.accounts) ? g.accounts : {},
                         pendingQr: isPlainObject(g.pendingQr) ? g.pendingQr : {},
                         devices: isPlainObject(g.devices) ? g.devices : {},
                     };
@@ -864,6 +1029,7 @@ var _NETEASE_ALL = (function () {
                 games[DEFAULT_GAME_ID] = {
                     activeMode: typeof parsed.activeMode === "string" ? parsed.activeMode : "ios",
                     creds: isPlainObject(parsed.creds) ? parsed.creds : {},
+                    accounts: isPlainObject(parsed.accounts) ? parsed.accounts : {},
                     pendingQr: isPlainObject(parsed.pendingQr) ? parsed.pendingQr : {},
                     devices: isPlainObject(parsed.devices) ? parsed.devices : {},
                 };
@@ -998,6 +1164,14 @@ var _NETEASE_ALL = (function () {
             out[k] = hdrObj[k];
         }
         return out;
+    }
+
+    function formatErr(err) {
+        if (!err) return "unknown_error";
+        if (typeof err === "string") return err;
+        if (typeof err.message === "string" && err.message) return err.message;
+        if (typeof err.error === "string" && err.error) return err.error;
+        try { return JSON.stringify(err); } catch (_) { return String(err); }
     }
 
     async function fetchDirect(url, method, headers, body) {
@@ -1171,20 +1345,22 @@ var _NETEASE_ALL = (function () {
             const gid = resolveGameId(state.redirectGame || state.panelGame);
             const game = getGame(gid);
             const gs = getGameState(state, gid);
-            const prev = gs.creds["4399com"] || {};
             const r = data.result;
-            gs.creds["4399com"] = {
-                uid: String(r.uid),
+            const uid = String(r.uid);
+            const prev = findChannelCredById(gs, "4399com", uid) || {};
+            const cred = {
+                uid,
                 state: String(r.state),
                 accessToken: String(r.access_token || prev.accessToken || ""),
                 refreshToken: String(query.refresh_token || prev.refreshToken || ""),
-                nick: String(r.nick || r.username || r.uid),
+                nick: String(r.nick || r.username || uid),
                 updatedAt: Date.now(),
             };
+            saveChannelCred(gs, "4399com", cred);
             gs.activeMode = "4399com";
             state.panelGame = gid;
             saveState(state);
-            notify((game ? game.name : gid) + " 4399 登录成功", gs.creds["4399com"].nick, "已切换当前模式为 4399");
+            notify((game ? game.name : gid) + " 4399 登录成功", cred.nick, "已切换当前模式为 4399");
             return setRedirectResponse(response, PANEL_BASE + "?game=" + encodeURIComponent(gid) + "&msg=4399_ok");
         }
         return response;
@@ -1194,7 +1370,7 @@ var _NETEASE_ALL = (function () {
         const gid = resolveGameId(gameId);
         const cfg = getChannelCfg(gid, "4399com");
         const gs = getGameState(state, gid);
-        const c = gs.creds["4399com"];
+        const c = getChannelCred(gs, "4399com");
         if (!cfg || !c || !c.uid || !c.state) return null;
         const dev = build4399Device(cfg, gs.devices.m4399, "");
         gs.devices.m4399 = dev;
@@ -1226,7 +1402,7 @@ var _NETEASE_ALL = (function () {
                 }
             } catch (_) {}
         }
-        gs.creds["4399com"] = cred;
+        saveChannelCred(gs, "4399com", cred);
         saveState(state);
         return {
             channel: "4399com",
@@ -1302,18 +1478,19 @@ var _NETEASE_ALL = (function () {
         let data = {};
         try { data = JSON.parse(resp.body || "{}"); } catch (_) {}
         if (data.code === 0 && data.access_key && data.uid) {
-            gs.creds.bilibili_sdk = {
+            const cred = {
                 uid: String(data.uid),
                 accessKey: String(data.access_key),
                 nick: String(data.uname || data.uid),
                 expires: Number(data.expires || (Math.floor(Date.now() / 1000) + 30 * 86400)),
                 updatedAt: Date.now(),
             };
+            saveChannelCred(gs, "bilibili_sdk", cred);
             delete gs.pendingQr.bilibili_sdk;
             gs.activeMode = "bilibili_sdk";
             saveState(state);
-            notify((game ? game.name : gid) + " B站 登录成功", gs.creds.bilibili_sdk.nick, "已切换当前模式为 B站");
-            return { status: "ok", nick: gs.creds.bilibili_sdk.nick };
+            notify((game ? game.name : gid) + " B站 登录成功", cred.nick, "已切换当前模式为 B站");
+            return { status: "ok", nick: cred.nick };
         }
         return { status: "pending", code: data.code };
     }
@@ -1322,7 +1499,7 @@ var _NETEASE_ALL = (function () {
         const gid = resolveGameId(gameId);
         const cfg = getChannelCfg(gid, "bilibili_sdk");
         const gs = getGameState(state, gid);
-        const c = gs.creds.bilibili_sdk;
+        const c = getChannelCred(gs, "bilibili_sdk");
         if (!cfg || !c || !c.uid || !c.accessKey) return null;
         let cred = Object.assign({}, c);
         let diag = "cached";
@@ -1340,7 +1517,7 @@ var _NETEASE_ALL = (function () {
                 if (data.access_key) cred.accessKey = String(data.access_key);
                 if (data.uname) cred.nick = String(data.uname);
                 cred.updatedAt = Date.now();
-                gs.creds.bilibili_sdk = cred;
+                saveChannelCred(gs, "bilibili_sdk", cred);
                 saveState(state);
                 diag = "auto_ok";
             }
@@ -1467,14 +1644,14 @@ var _NETEASE_ALL = (function () {
         if (!st) return { status: "error", msg: "华为换取 serviceToken 失败" };
         const nick = parseXmlTag(ex.body, "nickName") || String(scan.userAccount || scan.userID);
 
-        gs.creds.huawei = {
+        saveChannelCred(gs, "huawei", {
             serviceToken: st,
             userId: String(scan.userID),
             nick,
             accessToken: "",
             expiredTime: 0,
             updatedAt: Date.now(),
-        };
+        });
         delete gs.pendingQr.huawei;
         gs.activeMode = "huawei";
         saveState(state);
@@ -1519,7 +1696,7 @@ var _NETEASE_ALL = (function () {
         const gid = resolveGameId(gameId);
         const cfg = getChannelCfg(gid, "huawei");
         const gs = getGameState(state, gid);
-        const c = gs.creds.huawei;
+        const c = getChannelCred(gs, "huawei");
         if (!cfg || !c || !c.serviceToken) return null;
         const dev = ensureHuaweiDevice(state, gid);
         const cred = Object.assign({}, c);
@@ -1573,7 +1750,7 @@ var _NETEASE_ALL = (function () {
             }
         }
 
-        gs.creds.huawei = cred;
+        saveChannelCred(gs, "huawei", cred);
         saveState(state);
         if (!authData) return null;
 
@@ -1863,7 +2040,7 @@ var _NETEASE_ALL = (function () {
 
         cred.unionToken = sessionData.unionToken;
         if (sessionData.displayName) cred.nick = sessionData.displayName;
-        gs.creds.honor_sdk = cred;
+        saveChannelCred(gs, "honor_sdk", cred);
         delete gs.pendingQr.honor_sdk;
         gs.activeMode = "honor_sdk";
         saveState(state);
@@ -1875,7 +2052,7 @@ var _NETEASE_ALL = (function () {
         const gid = resolveGameId(gameId);
         const cfg = getChannelCfg(gid, "honor_sdk");
         const gs = getGameState(state, gid);
-        const c = gs.creds.honor_sdk;
+        const c = getChannelCred(gs, "honor_sdk");
         if (!cfg || !c || (!c.unionToken && !c.serviceToken)) return null;
         const dev = ensureHonorDevice(state, gid);
         const cred = Object.assign({}, c);
@@ -1901,7 +2078,7 @@ var _NETEASE_ALL = (function () {
             cred.unionToken = refreshed.unionToken;
             if (refreshed.displayName) cred.nick = refreshed.displayName;
             cred.updatedAt = Date.now();
-            gs.creds.honor_sdk = cred;
+            saveChannelCred(gs, "honor_sdk", cred);
             saveState(state);
         }
         if (!cred.unionToken || !cred.unionToken.openId || !cred.unionToken.token) return null;
@@ -1983,13 +2160,14 @@ var _NETEASE_ALL = (function () {
         }
 
         const gs = getGameState(state, gid);
-        const prev = gs.creds.nearme_vivo || {};
+        const openId = String(info.data.openId || query.openid);
+        const prev = findChannelCredById(gs, "nearme_vivo", openId) || {};
         const chosen = subs.find((s) => s.subOpenId === prev.subOpenId) || subs[0];
         const useRes = await vivoUseSubAccount(cfg, cookies, chosen.subOpenId);
         cookies = useRes.cookies;
 
-        gs.creds.nearme_vivo = {
-            openId: String(info.data.openId || query.openid),
+        const cred = {
+            openId,
             nick: String(info.data.nickName || "") + "-" + chosen.nickName,
             subOpenId: chosen.subOpenId,
             openToken: useRes.ok ? useRes.openToken : "",
@@ -1997,10 +2175,11 @@ var _NETEASE_ALL = (function () {
             cookies,
             updatedAt: Date.now(),
         };
+        saveChannelCred(gs, "nearme_vivo", cred);
         gs.activeMode = "nearme_vivo";
         state.panelGame = gid;
         saveState(state);
-        notify((game ? game.name : gid) + " VIVO 登录成功", gs.creds.nearme_vivo.nick, "共 " + subs.length + " 个小号，可在面板切换");
+        notify((game ? game.name : gid) + " VIVO 登录成功", cred.nick, "共 " + subs.length + " 个小号，可在面板切换");
         return setRedirectResponse(response, PANEL_BASE + "?game=" + encodeURIComponent(gid) + "&msg=vivo_ok");
     }
 
@@ -2008,7 +2187,7 @@ var _NETEASE_ALL = (function () {
         const gid = resolveGameId(gameId);
         const cfg = getChannelCfg(gid, "nearme_vivo");
         const gs = getGameState(state, gid);
-        const c = gs.creds.nearme_vivo;
+        const c = getChannelCred(gs, "nearme_vivo");
         if (!cfg || !c || !c.subOpenId || !c.cookies) return null;
         const cred = Object.assign({}, c);
         let diag = "cached";
@@ -2018,7 +2197,7 @@ var _NETEASE_ALL = (function () {
                 cred.openToken = useRes.openToken;
                 cred.cookies = useRes.cookies;
                 cred.updatedAt = Date.now();
-                gs.creds.nearme_vivo = cred;
+                saveChannelCred(gs, "nearme_vivo", cred);
                 saveState(state);
                 diag = "use_ok";
             }
@@ -2656,7 +2835,7 @@ var _NETEASE_ALL = (function () {
 
         cred.nick = displayNick;
         const gs = getGameState(state, gid);
-        gs.creds.oppo = cred;
+        saveChannelCred(gs, "oppo", cred);
         gs.activeMode = "oppo";
         state.panelGame = gid;
         state.pendingOppoWeb = null;
@@ -2673,7 +2852,7 @@ var _NETEASE_ALL = (function () {
         const gid = resolveGameId(gameId);
         const cfg = getChannelCfg(gid, "oppo");
         const gs = getGameState(state, gid);
-        const c = gs.creds.oppo;
+        const c = getChannelCred(gs, "oppo");
         if (!cfg || !c || !isPlainObject(c.loginResp) || !cfg.packageName) return null;
 
         const cred = Object.assign({}, c);
@@ -2720,7 +2899,7 @@ var _NETEASE_ALL = (function () {
         cred.chosenAccountId = chosen.accountId;
         cred.nick = fmt.labelMap[chosen.accountId] || loginRes.userName || chosen.accountId;
         cred.updatedAt = Date.now();
-        gs.creds.oppo = cred;
+        saveChannelCred(gs, "oppo", cred);
         saveState(state);
 
         const extraDataStr = JSON.stringify({ adv_channel: "0", adid: "0" });
@@ -2767,7 +2946,7 @@ var _NETEASE_ALL = (function () {
             }
             return setJsonResponse(response, 404, { ok: false, error: "not_found" });
         } catch (err) {
-            return setJsonResponse(response, 200, { ok: false, error: String(err && err.message ? err.message : err) });
+            return setJsonResponse(response, 200, { ok: false, error: formatErr(err) });
         }
     }
 
@@ -2902,7 +3081,7 @@ var _NETEASE_ALL = (function () {
             if (uJson.nickname) nick = String(uJson.nickname);
         } catch (_) {}
 
-        gs.creds.myapp = {
+        saveChannelCred(gs, "myapp", {
             openid: String(v.openid),
             atk: String(v.atk),
             rtk: String(v.rtk || ""),
@@ -2912,7 +3091,7 @@ var _NETEASE_ALL = (function () {
             pfKey: String(v.pfKey || ""),
             nick,
             updatedAt: Date.now(),
-        };
+        });
         delete gs.pendingQr.myapp;
         gs.activeMode = "myapp";
         saveState(state);
@@ -2924,7 +3103,7 @@ var _NETEASE_ALL = (function () {
         const gid = resolveGameId(gameId);
         const cfg = getChannelCfg(gid, "myapp");
         const gs = getGameState(state, gid);
-        const c = gs.creds.myapp;
+        const c = getChannelCred(gs, "myapp");
         if (!cfg || !c || !c.openid || !c.atk) return null;
         const cred = Object.assign({}, c);
         const now = Math.floor(Date.now() / 1000);
@@ -2949,7 +3128,7 @@ var _NETEASE_ALL = (function () {
                     cred.atkExpire = Number(d.expires_in || 7200);
                     cred.issuedAt = now;
                     cred.updatedAt = Date.now();
-                    gs.creds.myapp = cred;
+                    saveChannelCred(gs, "myapp", cred);
                     saveState(state);
                     diag = "rt_ok";
                 }
@@ -3148,7 +3327,7 @@ var _NETEASE_ALL = (function () {
             } catch (_) {}
 
             const gs = getGameState(state, gid);
-            gs.creds.myapp_qq = {
+            saveChannelCred(gs, "myapp_qq", {
                 openid: tokenInfo.openid,
                 atk: tokenInfo.atk,
                 rtk: tokenInfo.rtk,
@@ -3158,7 +3337,7 @@ var _NETEASE_ALL = (function () {
                 pfKey: tokenInfo.pfKey,
                 nick,
                 updatedAt: Date.now(),
-            };
+            });
             gs.activeMode = "myapp_qq";
             state.panelGame = gid;
             state.pendingQqOAuth = null;
@@ -3182,7 +3361,7 @@ var _NETEASE_ALL = (function () {
             return setHtmlResponse(
                 response,
                 200,
-                "<h3>应用宝(QQ) 登录失败</h3><p>" + escapeXml(String(err && err.message ? err.message : err)) +
+                "<h3>应用宝(QQ) 登录失败</h3><p>" + escapeXml(formatErr(err)) +
                 "</p><p><a href='" + PANEL_BASE + "?game=" + encodeURIComponent(gid) + "'>返回控制面板</a></p>"
             );
         }
@@ -3192,7 +3371,7 @@ var _NETEASE_ALL = (function () {
         const gid = resolveGameId(gameId);
         const cfg = getChannelCfg(gid, "myapp_qq");
         const gs = getGameState(state, gid);
-        const c = gs.creds.myapp_qq;
+        const c = getChannelCred(gs, "myapp_qq");
         if (!cfg || !c || !c.openid || !c.atk) return null;
 
         const extraDataStr = JSON.stringify({
@@ -3676,14 +3855,14 @@ var _NETEASE_ALL = (function () {
             const timeout = Number(d.timeout || 86400);
             const nick = String(d.mobile || d.nickName || d.userName || aid);
             const gs = getGameState(state, gid);
-            gs.creds.uc_platform = {
+            saveChannelCred(gs, "uc_platform", {
                 sid,
                 accountId: aid,
                 refreshToken: String(d.refreshToken || ""),
                 sidExpireTime: Math.floor(Date.now() / 1000) + timeout,
                 nick,
                 updatedAt: Date.now(),
-            };
+            });
             gs.activeMode = "uc_platform";
             saveState(state);
             notify((game ? game.name : gid) + " 九游 登录成功", nick, "已切换当前模式为九游");
@@ -3696,7 +3875,7 @@ var _NETEASE_ALL = (function () {
         const gid = resolveGameId(gameId);
         const cfg = getChannelCfg(gid, "uc_platform");
         const gs = getGameState(state, gid);
-        const c = gs.creds.uc_platform;
+        const c = getChannelCred(gs, "uc_platform");
         if (!cfg || !c || (!c.sid && !c.refreshToken)) return null;
         const cred = Object.assign({}, c);
         const now = Math.floor(Date.now() / 1000);
@@ -3718,7 +3897,7 @@ var _NETEASE_ALL = (function () {
                     if (d.refreshToken) cred.refreshToken = String(d.refreshToken);
                     cred.sidExpireTime = now + Number(d.timeout || 86400);
                     cred.updatedAt = Date.now();
-                    gs.creds.uc_platform = cred;
+                    saveChannelCred(gs, "uc_platform", cred);
                     saveState(state);
                     diag = "rt_ok";
                 }
@@ -3762,7 +3941,7 @@ var _NETEASE_ALL = (function () {
             m !== "official" &&
             m !== "ios" &&
             Boolean(getChannelCfg(gameId, m)) &&
-            Boolean(gs.creds && gs.creds[m])
+            Boolean(getChannelCred(gs, m))
         );
     }
 
@@ -3770,7 +3949,7 @@ var _NETEASE_ALL = (function () {
         const gid = resolveGameId(gameId);
         const gs = state ? getGameState(state, gid) : makeEmptyGameState();
         const mode = gs.activeMode || "ios";
-        const cred = gs.creds && gs.creds[mode];
+        const cred = getChannelCred(gs, mode);
         const modeMeta = MODES.find((x) => x.id === mode);
         const label = (cred && cred.nick) ? String(cred.nick) : (modeMeta ? modeMeta.name : "渠道服账号");
         const clientDataB64 = base64EncodeUtf8(JSON.stringify({ display_username: label }));
@@ -4370,7 +4549,7 @@ var _NETEASE_ALL = (function () {
                 else if (mode === "myapp_qq") session = await prepareMyAppQqSession(state, pathGameId);
                 else if (mode === "uc_platform") session = await prepareUcSession(state, pathGameId);
             } catch (err) {
-                log("channel_prepare_err", String(err && err.message ? err.message : err));
+                log("channel_prepare_err", formatErr(err));
                 return request;
             }
         }
@@ -4606,21 +4785,57 @@ var _NETEASE_ALL = (function () {
                 id,
                 name: g.name,
                 activeMode: st.activeMode,
-                activeModeName: activeMeta ? activeMeta.name : st.activeMode,
+                activeModeName: activeMeta ? (activeMeta.shortName || activeMeta.name) : st.activeMode,
                 channelCount: Object.keys(g.channels || {}).length,
             };
         });
         const list = modesForGame.map((m) => {
-            const c = gs.creds[m.id];
+            if (m.auth === "none") {
+                return {
+                    id: m.id,
+                    name: m.name,
+                    shortName: m.shortName || m.name,
+                    desc: m.desc,
+                    auth: m.auth,
+                    active: gs.activeMode === m.id,
+                    loggedIn: true,
+                    nick: "",
+                    updatedAt: 0,
+                };
+            }
+            const bucket = getChannelBucket(gs, m.id);
+            const activeEntry = bucket.list.find((e) => e.id === bucket.activeId) || bucket.list[0] || null;
+            const c = activeEntry ? activeEntry.cred : null;
+            const accounts = bucket.list.map((e) => {
+                const ec = e.cred || {};
+                const acc = {
+                    id: e.id,
+                    nick: ec.nick ? String(ec.nick) : e.id,
+                    uid: extractChannelUid(m.id, ec),
+                    updatedAt: ec.updatedAt ? Number(ec.updatedAt) : 0,
+                };
+                if (m.id === "nearme_vivo" && Array.isArray(ec.subAccounts)) {
+                    acc.subAccounts = ec.subAccounts;
+                    acc.subOpenId = ec.subOpenId || "";
+                }
+                if (m.id === "oppo" && Array.isArray(ec.subAccounts)) {
+                    acc.subAccounts = ec.subAccounts;
+                    acc.subOpenId = ec.chosenAccountId || "";
+                }
+                return acc;
+            });
             const item = {
                 id: m.id,
                 name: m.name,
+                shortName: m.shortName || m.name,
                 desc: m.desc,
                 auth: m.auth,
                 active: gs.activeMode === m.id,
-                loggedIn: m.auth === "none" ? true : Boolean(c),
+                loggedIn: Boolean(c),
                 nick: c && c.nick ? String(c.nick) : "",
                 updatedAt: c && c.updatedAt ? Number(c.updatedAt) : 0,
+                activeAccountId: bucket.activeId || "",
+                accounts,
             };
             if (m.id === "nearme_vivo" && c && Array.isArray(c.subAccounts)) {
                 item.subAccounts = c.subAccounts;
@@ -4648,56 +4863,102 @@ var _NETEASE_ALL = (function () {
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>网易多渠道控制台</title>
 <style>
-:root{--bg:#f4f6fb;--card:#fff;--text:#111827;--muted:#6b7280;--accent:#2563eb;--ok:#16a34a;--danger:#dc2626;--border:#e5e7eb}
-*{box-sizing:border-box}body{margin:0;padding:16px;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;background:var(--bg);color:var(--text)}
-.wrap{max-width:520px;margin:0 auto}h1{font-size:20px;margin:0 0 4px}.sub{font-size:13px;color:var(--muted);margin:0 0 14px}
-.head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 6px}.head h1{margin:0}
-.gh{font-size:12px;font-weight:600;color:var(--accent);text-decoration:none;background:#eef2ff;padding:4px 10px;border-radius:999px;white-space:nowrap}
-.opt{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.opt .ot{font-size:14px;font-weight:600}.opt .od{font-size:12px;color:var(--muted);margin-top:2px}
-.sw{position:relative;display:inline-block;width:44px;height:26px;flex:0 0 44px}
+:root{--bg:#f2f4f8;--card:#fff;--text:#111827;--muted:#6b7280;--accent:#2563eb;--accent-bg:#eff6ff;--ok:#16a34a;--ok-bg:#dcfce7;--danger:#dc2626;--danger-bg:#fee2e2;--border:#e5e7eb;--soft:#f8fafc}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;padding:12px 12px 24px;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;background:var(--bg);color:var(--text)}
+.wrap{max-width:480px;margin:0 auto}
+.head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}
+.head h1{font-size:18px;font-weight:700;margin:0;letter-spacing:-.2px}
+.links{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.gh{font-size:12px;font-weight:600;color:var(--accent);text-decoration:none;background:#e8efff;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.bili{font-size:12px;font-weight:600;color:#e85382;text-decoration:none;background:#ffeef3;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.tab{appearance:none;border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:999px;padding:6px 11px;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:5px;line-height:1.2}
+.tab.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.tab .tmode{font-size:10px;font-weight:600;padding:1px 5px;border-radius:999px;background:#eef2ff;color:var(--accent)}
+.tab.active .tmode{background:rgba(255,255,255,.22);color:#fff}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px;margin-bottom:10px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+.sec-h{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px}
+.sec-t{font-size:13px;font-weight:700;color:#374151}
+.sec-m{font-size:11px;color:var(--muted)}
+.off-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.off-btn{appearance:none;border:1px solid var(--border);background:var(--soft);color:var(--text);border-radius:10px;padding:9px 10px;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.off-btn.active{border-color:var(--accent);background:var(--accent-bg);color:var(--accent)}
+.off-tag{font-size:11px;font-weight:600;color:var(--muted)}
+.off-btn.active .off-tag{color:var(--accent)}
+.act-bar{margin-top:8px;padding:7px 10px;border-radius:10px;background:var(--accent-bg);color:var(--accent);font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer}
+.act-bar .ab-txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.act-bar .ab-go{font-size:11px;opacity:.85;white-space:nowrap}
+.div{height:1px;background:var(--border);margin:10px 0}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.opt .ot{font-size:13px;font-weight:600}.opt .od{font-size:11px;color:var(--muted);margin-top:1px}
+.sw{position:relative;display:inline-block;width:40px;height:24px;flex:0 0 40px}
 .sw input{opacity:0;width:0;height:0;position:absolute}
 .sw span{position:absolute;inset:0;background:#d1d5db;border-radius:999px;transition:.2s;cursor:pointer}
-.sw span:before{content:"";position:absolute;width:22px;height:22px;left:2px;top:2px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.sw span:before{content:"";position:absolute;width:20px;height:20px;left:2px;top:2px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
 .sw input:checked+span{background:var(--accent)}
-.sw input:checked+span:before{transform:translateX(18px)}
-.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
-.tab{appearance:none;border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:12px;padding:8px 12px;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
-.tab.active{background:var(--accent);border-color:var(--accent);color:#fff}
-.tab .tmeta{font-size:11px;opacity:.78;font-weight:500}
-.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
-.card.active{border-color:var(--accent);box-shadow:0 0 0 2px rgba(37,99,235,.15)}
-.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.title{font-size:16px;font-weight:600}
-.badge{font-size:12px;padding:2px 8px;border-radius:999px;background:#eef2ff;color:var(--accent);font-weight:600}
-.badge.ok{background:#dcfce7;color:var(--ok)}.badge.off{background:#f3f4f6;color:var(--muted)}
-.desc{font-size:12px;color:var(--muted);margin:6px 0 10px}.acct{font-size:13px;margin:0 0 10px;color:#374151}
-.btns{display:flex;flex-wrap:wrap;gap:8px}button,a.btn{appearance:none;border:0;border-radius:10px;padding:8px 13px;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
-.primary{background:var(--accent);color:#fff}.ghost{background:#f3f4f6;color:var(--text)}.danger{background:#fee2e2;color:var(--danger)}
+.sw input:checked+span:before{transform:translateX(16px)}
+.cgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.ctile{appearance:none;border:1px solid var(--border);background:var(--soft);color:var(--text);border-radius:10px;padding:8px 6px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;position:relative;text-align:center}
+.ctile.sel{border-color:#111827;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.ctile.active{border-color:var(--accent);background:var(--accent-bg)}
+.ctile .cn{font-size:13px;font-weight:700;line-height:1.15;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ctile .cs{font-size:11px;font-weight:600;color:var(--muted);line-height:1.1}
+.ctile .cs.ok{color:var(--ok)}.ctile .cs.on{color:var(--accent)}
+.detail{margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
+.dhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.dtitle{font-size:14px;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dempty{font-size:12px;color:var(--muted);padding:4px 2px}
+.abar{display:flex;align-items:center;gap:6px}
+.asel{flex:1;min-width:0;height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--border);background:var(--soft);color:var(--text);font-size:13px;font-weight:600}
+.asel.on{border-color:var(--accent);background:var(--accent-bg);color:var(--accent)}
+.abar .usebtn{flex:0 0 auto;height:36px;padding:0 11px;font-size:12px;border-radius:10px;white-space:nowrap}
+.abar .adel{width:34px;height:36px;flex:0 0 34px;border:1px solid var(--border);border-radius:10px;background:var(--soft)}
+.subrow{margin-top:7px}
+.alist{display:flex;flex-direction:column;gap:6px}
+.aitem{border:1px solid var(--border);border-radius:10px;background:var(--soft);overflow:hidden}
+.aitem.on{border-color:var(--accent);background:var(--accent-bg)}
+.arow{display:flex;align-items:center;gap:6px;padding:4px 6px 4px 10px}
+.apick{appearance:none;border:0;background:transparent;color:inherit;flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;cursor:pointer;text-align:left}
+.aleft{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
+.adot{width:8px;height:8px;border-radius:50%;background:#cbd5e1;flex:0 0 8px}
+.aitem.sel .adot{background:var(--ok)}
+.aitem.on .adot{background:var(--accent)}
+.ainfo{min-width:0;flex:1}
+.anick{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.atag{font-size:11px;font-weight:600;padding:2px 7px;border-radius:999px;background:#e5e7eb;color:#4b5563;white-space:nowrap;flex:0 0 auto}
+.aitem.on .atag{background:var(--accent);color:#fff}
+.adel{appearance:none;border:0;background:transparent;color:var(--muted);width:28px;height:28px;border-radius:8px;font-size:16px;line-height:1;cursor:pointer;flex:0 0 28px;display:inline-flex;align-items:center;justify-content:center}
+.adel:active{background:var(--danger-bg);color:var(--danger)}
+.subwrap{padding:0 10px 8px 26px}
+.subsel{width:100%;padding:6px 8px;border-radius:8px;border:1px solid var(--border);font-size:12px;background:#fff;color:var(--text)}
+.foot{font-size:11px;color:var(--muted);text-align:center;line-height:1.5;margin:6px 4px 0}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button,a.btn{appearance:none;border:0;border-radius:9px;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.sm{padding:5px 10px;font-size:12px;border-radius:8px}
+.primary{background:var(--accent);color:#fff}.ghost{background:#f3f4f6;color:var(--text)}.danger{background:var(--danger-bg);color:var(--danger)}
 select,input{padding:8px 10px;border-radius:8px;border:1px solid var(--border);font-size:14px;background:#fff;max-width:100%}
 .frow{display:flex;gap:8px;margin:10px 0}.frow input{flex:1;min-width:0}
 .uc-acct{width:100%;text-align:left;padding:10px 12px;margin:6px 0;border:1px solid var(--border);border-radius:10px;background:#f9fafb;font-size:13px;font-weight:600;color:var(--text)}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:16px;z-index:99}
 .modal.open{display:flex}.mbox{background:#fff;border-radius:16px;padding:18px;width:100%;max-width:360px;text-align:center}
+.title{font-size:16px;font-weight:700}
 #qrBox{margin:12px auto;min-height:220px;display:flex;align-items:center;justify-content:center}
 #qrBox img,#qrBox svg{width:220px;height:220px;border-radius:8px;border:1px solid var(--border);background:#fff}
 .tip{font-size:13px;color:var(--muted);margin:8px 0 12px;line-height:1.5}.status{font-size:13px;font-weight:600;margin:6px 0}
-.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:8px 14px;border-radius:999px;font-size:13px;display:none}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:8px 14px;border-radius:999px;font-size:12px;display:none;z-index:120;white-space:nowrap}
 </style></head><body>
 <div class="wrap">
   <div class="head">
-    <h1>网易多渠道切换</h1>
-    <a class="gh" href="https://github.com/Naptila/netease-android" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
-  </div>
-  <p class="sub">先选择游戏再切换或登录渠道，彻底杀掉对应游戏后台重开即可；官服安卓 / 官服 iOS 走正常登录，已登录第三方渠道服时点「渠道服秒登(扫码)」即可免官服号进服。</p>
-  <div class="card opt">
-    <div>
-      <div class="ot">记住扫码账号</div>
-      <div class="od">开启后扫码登录会持久化保存账号，下次重启免扫码（通用全部网易游戏）</div>
+    <h1>网易多渠道</h1>
+    <div class="links">
+      <a class="bili" href="https://space.bilibili.com/330170655" target="_blank" rel="noopener noreferrer">Bilibili ↗</a>
+      <a class="gh" href="https://github.com/Naptila/netease-android" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
     </div>
-    <label class="sw"><input type="checkbox" id="qrRemToggle"><span></span></label>
   </div>
   <div class="tabs" id="gameTabs"></div>
-  <div id="list">加载中...</div>
+  <div id="list"><div class="card" style="text-align:center;color:var(--muted);font-size:13px">加载中...</div></div>
+  <div class="foot">切换模式或账号后，划掉游戏后台重开生效；第三方渠道服请点「渠道服秒登(扫码)」。</div>
 </div>
 <div class="modal" id="qrModal"><div class="mbox">
   <div class="title" id="qrTitle">扫码登录</div>
@@ -4826,70 +5087,135 @@ return {renderSvg};
 const PANEL_PREFIX="${PANEL_PATH}";
 let curGame=(new URLSearchParams(location.search)).get("game")||"";
 let curGameName="当前游戏";
-let pollTimer=null,activeQrCh=null,polling=false;
+let curSelCh="",lastState=null;
+let pollTimer=null,activeQrCh=null,polling=false,toastTimer=null;
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
-function toast(m){const t=document.getElementById("toast");t.textContent=m;t.style.display="block";setTimeout(()=>t.style.display="none",2200);}
+function toast(m){const t=document.getElementById("toast");t.textContent=m;t.style.display="block";if(toastTimer)clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.display="none",2200);}
 function withGame(p){if(!curGame)return p;return p+(p.indexOf("?")>=0?"&":"?")+"game="+encodeURIComponent(curGame);}
 async function api(p,opt){const r=await fetch(PANEL_PREFIX+"/api/"+withGame(p),opt);return r.json();}
-async function refresh(){
-  const st=await api("status");
+function renderAll(st){
+  if(!st)return;
+  lastState=st;
   curGame=st.gameId||curGame;
   curGameName=st.gameName||curGame||"当前游戏";
-  document.getElementById("qrRemToggle").checked=Boolean(st.qrRemember);
   const tabsEl=document.getElementById("gameTabs");
   if(Array.isArray(st.games)&&st.games.length){
     tabsEl.innerHTML=st.games.map(g=>{
       const act=g.id===curGame?' active':'';
-      return '<button type="button" class="tab'+act+'" data-game="'+esc(g.id)+'"><span>'+esc(g.name)+' ('+esc(g.id)+')</span><span class="tmeta">'+esc(g.activeModeName)+'</span></button>';
+      const tag=g.activeMode&&g.activeMode!=="ios"?'<span class="tmode">'+esc(g.activeModeName)+'</span>':'';
+      return '<button type="button" class="tab'+act+'" data-game="'+esc(g.id)+'"><span>'+esc(g.name)+'</span>'+tag+'</button>';
     }).join("");
   }
-  const el=document.getElementById("list");
-  el.innerHTML=st.modes.map(m=>{
-    const badge=m.active?'<span class="badge">当前生效</span>':(m.loggedIn?'<span class="badge ok">已保存</span>':'<span class="badge off">未登录</span>');
-    const acct=m.auth==="none"?"无需额外登录":(m.loggedIn?"已保存账号："+esc(m.nick||"已就绪"):"尚未捕获渠道凭据");
-    let subSel="";
-    if((m.id==="nearme_vivo"||m.id==="oppo")&&m.subAccounts&&m.subAccounts.length>1){
-      subSel='<div style="margin-bottom:10px"><select data-act="'+(m.id==="oppo"?"oppo_sub":"vivo_sub")+'">'+
-        m.subAccounts.map(s=>'<option value="'+esc(s.subOpenId)+'"'+(s.subOpenId===m.subOpenId?' selected':'')+'>小号：'+esc(s.nickName)+'</option>').join("")+
-        '</select></div>';
+  const modes=Array.isArray(st.modes)?st.modes:[];
+  const offModes=modes.filter(m=>m.auth==="none");
+  const chModes=modes.filter(m=>m.auth!=="none");
+  const activeCh=chModes.find(m=>m.active)||null;
+  if(!curSelCh||!chModes.some(m=>m.id===curSelCh)){
+    const firstLogged=chModes.find(m=>m.loggedIn);
+    curSelCh=(activeCh&&activeCh.id)||(firstLogged&&firstLogged.id)||(chModes[0]&&chModes[0].id)||"";
+  }
+  const selCh=chModes.find(m=>m.id===curSelCh)||chModes[0]||null;
+  let totalAccts=0;
+  for(const m of chModes)totalAccts+=(Array.isArray(m.accounts)?m.accounts.length:(m.loggedIn?1:0));
+
+  let html='<div class="card">';
+  html+='<div class="off-grid">'+offModes.map(m=>{
+    const on=m.active?' active':'';
+    return '<button type="button" class="off-btn'+on+'" data-act="mode" data-id="'+esc(m.id)+'"><span>'+esc(m.shortName||m.name)+'</span><span class="off-tag">'+(m.active?'当前':'切换')+'</span></button>';
+  }).join("")+'</div>';
+  if(activeCh){
+    html+='<div class="act-bar" data-act="focus_ch" data-id="'+esc(activeCh.id)+'"><span class="ab-txt">当前生效：'+esc(activeCh.shortName||activeCh.name)+(activeCh.nick?' · '+esc(activeCh.nick):'')+'</span><span class="ab-go">查看</span></div>';
+  }
+  html+='<div class="div"></div>';
+  html+='<div class="opt"><div><div class="ot">记住扫码账号</div><div class="od">通用扫码登录免重复扫码</div></div><label class="sw"><input type="checkbox" id="qrRemToggle"'+(st.qrRemember?' checked':'')+'><span></span></label></div>';
+  html+='</div>';
+
+  if(chModes.length){
+    html+='<div class="card">';
+    html+='<div class="sec-h"><span class="sec-t">第三方渠道</span><span class="sec-m">'+(totalAccts?('已存 '+totalAccts+' 个账号'):'点击渠道登录')+'</span></div>';
+    html+='<div class="cgrid">'+chModes.map(m=>{
+      const cnt=Array.isArray(m.accounts)?m.accounts.length:(m.loggedIn?1:0);
+      const cls=(m.active?' active':'')+(selCh&&selCh.id===m.id?' sel':'');
+      const stTxt=m.active?'生效中':(cnt>1?(cnt+'个号'):(cnt===1?'已存':'未登录'));
+      const stCls=m.active?' on':(cnt>0?' ok':'');
+      return '<button type="button" class="ctile'+cls+'" data-act="focus_ch" data-id="'+esc(m.id)+'"><span class="cn">'+esc(m.shortName||m.name)+'</span><span class="cs'+stCls+'">'+stTxt+'</span></button>';
+    }).join("")+'</div>';
+
+    if(selCh){
+      const accts=Array.isArray(selCh.accounts)?selCh.accounts:[];
+      const addLabel=accts.length>0?'+ 添加账号':(selCh.auth==="redirect"?'网页登录':(selCh.auth==="sms"?'短信登录':'扫码登录'));
+      let addBtn="";
+      if(selCh.auth==="redirect"){
+        addBtn='<a class="btn sm primary" href="'+PANEL_PREFIX+'/start/'+encodeURIComponent(selCh.id)+'?game='+encodeURIComponent(curGame)+'">'+addLabel+'</a>';
+      }else if(selCh.auth==="sms"){
+        addBtn='<button type="button" class="sm primary" data-act="uc">'+addLabel+'</button>';
+      }else{
+        addBtn='<button type="button" class="sm primary" data-act="qr" data-id="'+esc(selCh.id)+'" data-name="'+esc(selCh.name)+'">'+addLabel+'</button>';
+      }
+      html+='<div class="detail"><div class="dhead"><div class="dtitle">'+esc(selCh.name)+'</div>'+addBtn+'</div>';
+      if(accts.length===0){
+        html+='<div class="dempty">暂无已存账号 · '+esc(selCh.desc)+'</div>';
+      }else{
+        const curAcct=accts.find(a=>a.id===selCh.activeAccountId)||accts[0];
+        const curAid=curAcct?curAcct.id:"";
+        html+='<div class="abar"><select class="asel'+(selCh.active?' on':'')+'" data-act="acct_sel" data-ch="'+esc(selCh.id)+'">'+
+          accts.map(a=>{
+            const isSel=a.id===curAid;
+            const mark=(selCh.active&&isSel)?' (生效中)':'';
+            return '<option value="'+esc(a.id)+'"'+(isSel?' selected':'')+'>'+esc(a.nick||a.id)+mark+'</option>';
+          }).join("")+'</select>'+
+          (selCh.active?'':'<button type="button" class="usebtn primary" data-act="pick_acct" data-ch="'+esc(selCh.id)+'" data-aid="'+esc(curAid)+'">启用</button>')+
+          '<button type="button" class="adel" title="移除当前账号" data-act="del_acct" data-ch="'+esc(selCh.id)+'" data-aid="'+esc(curAid)+'">&times;</button></div>';
+        if(curAcct&&(selCh.id==="nearme_vivo"||selCh.id==="oppo")&&Array.isArray(curAcct.subAccounts)&&curAcct.subAccounts.length>1){
+          html+='<div class="subrow"><select class="subsel" data-act="'+(selCh.id==="oppo"?"oppo_sub":"vivo_sub")+'">'+
+            curAcct.subAccounts.map(s=>'<option value="'+esc(s.subOpenId)+'"'+(s.subOpenId===curAcct.subOpenId?' selected':'')+'>小号：'+esc(s.nickName)+'</option>').join("")+
+            '</select></div>';
+        }
+      }
+      html+='</div>';
     }
-    let btns="";
-    if(!m.active)btns+='<button class="primary" data-act="mode" data-id="'+esc(m.id)+'">设为当前</button>';
-    if(m.auth==="redirect")btns+='<a class="btn ghost" href="'+PANEL_PREFIX+'/start/'+encodeURIComponent(m.id)+'?game='+encodeURIComponent(curGame)+'">'+(m.loggedIn?'重新登录':'网页登录')+'</a>';
-    else if(m.auth==="sms")btns+='<button class="ghost" data-act="uc">'+(m.loggedIn?'重新登录':'短信登录')+'</button>';
-    else if(m.auth==="qr"||m.auth==="qr_web"||m.auth==="qr_img")btns+='<button class="ghost" data-act="qr" data-id="'+esc(m.id)+'" data-name="'+esc(m.name)+'">'+(m.loggedIn?'重新扫码/登录':'扫码/网页登录')+'</button>';
-    if(m.auth!=="none"&&m.loggedIn)btns+='<button class="danger" data-act="clear" data-id="'+esc(m.id)+'">清除</button>';
-    return '<div class="card'+(m.active?' active':'')+'"><div class="row"><div class="title">'+esc(m.name)+'</div>'+badge+'</div><div class="desc">'+esc(m.desc)+'</div><div class="acct">'+acct+'</div>'+subSel+'<div class="btns">'+btns+'</div></div>';
-  }).join("");
+    html+='</div>';
+  }
+  document.getElementById("list").innerHTML=html;
 }
-document.getElementById("qrRemToggle").addEventListener("change",async e=>{
-  const on=e.target.checked;
-  const r=await api("qr_remember?on="+(on?"1":"0"));
-  e.target.checked=Boolean(r.qrRemember);
-  toast(r.qrRemember?"已开启记住扫码账号，重启游戏生效":"已关闭记住扫码账号，重启游戏生效");
-});
+async function refresh(){
+  const st=await api("status");
+  renderAll(st);
+}
 document.getElementById("gameTabs").addEventListener("click",e=>{
   const b=e.target.closest("button[data-game]");if(!b)return;
   const g=b.dataset.game;if(!g||g===curGame)return;
-  closeQr();closeUc();curGame=g;
+  closeQr();closeUc();curGame=g;curSelCh="";
   try{history.replaceState(null,"",PANEL_PREFIX+"?game="+encodeURIComponent(g));}catch(_){}
   refresh();
 });
 document.getElementById("list").addEventListener("click",e=>{
-  const b=e.target.closest("button[data-act]");if(!b)return;
+  const b=e.target.closest("[data-act]");if(!b)return;
   const act=b.dataset.act,id=b.dataset.id;
   if(act==="mode")setMode(id);
-  else if(act==="clear")clearCred(id);
+  else if(act==="focus_ch"){if(id){curSelCh=id;renderAll(lastState);}}
+  else if(act==="pick_acct")selectAccount(b.dataset.ch,b.dataset.aid);
+  else if(act==="del_acct")removeAccount(b.dataset.ch,b.dataset.aid);
   else if(act==="qr")openQr(id,b.dataset.name||id);
   else if(act==="uc")openUc();
 });
-document.getElementById("list").addEventListener("change",e=>{
-  const s=e.target.closest('select[data-act]');if(!s)return;
-  if(s.dataset.act==="vivo_sub")selectVivoSub(s.value);
+document.getElementById("list").addEventListener("change",async e=>{
+  if(e.target&&e.target.id==="qrRemToggle"){
+    const on=e.target.checked;
+    const r=await api("qr_remember?on="+(on?"1":"0"));
+    e.target.checked=Boolean(r.qrRemember);
+    if(lastState)lastState.qrRemember=Boolean(r.qrRemember);
+    toast(r.qrRemember?"已开启记住扫码账号":"已关闭记住扫码账号");
+    return;
+  }
+  const s=e.target.closest("select[data-act]");if(!s)return;
+  if(s.dataset.act==="acct_sel")selectAccount(s.dataset.ch,s.value);
+  else if(s.dataset.act==="vivo_sub")selectVivoSub(s.value);
   else if(s.dataset.act==="oppo_sub")selectOppoSub(s.value);
 });
 async function setMode(id){await api("mode?id="+encodeURIComponent(id));toast("已切换，请重启 "+curGameName+" 生效");refresh();}
-async function clearCred(id){await api("clear?id="+encodeURIComponent(id));toast("已清除凭据");refresh();}
+async function selectAccount(ch,aid){const r=await api("account/select?ch="+encodeURIComponent(ch)+"&aid="+encodeURIComponent(aid));if(r.ok){curSelCh=ch;toast("已切换账号，请重启 "+curGameName+" 生效");}else toast("切换失败");refresh();}
+async function removeAccount(ch,aid){const r=await api("account/remove?ch="+encodeURIComponent(ch)+"&aid="+encodeURIComponent(aid));toast(r.ok?"已移除账号":"移除失败");refresh();}
 async function selectVivoSub(sub){const r=await api("vivo_sub?sub="+encodeURIComponent(sub));toast(r.ok?"已切换 VIVO 小号":"切换失败");refresh();}
 async function selectOppoSub(sub){const r=await api("oppo_sub?sub="+encodeURIComponent(sub));toast(r.ok?"已切换 OPPO 小号":"切换失败");refresh();}
 async function openQr(ch,name){
@@ -4919,6 +5245,7 @@ async function pollLoop(){
     const r=await api("qr/poll?ch="+encodeURIComponent(ch));
     if(activeQrCh!==ch)return;
     if(r.status==="ok"){
+      curSelCh=ch;
       document.getElementById("qrStatus").textContent="登录成功："+(r.nick||"");
       toast("登录成功，请重启 "+curGameName);setTimeout(()=>{closeQr();refresh();},900);return;
     }else if(r.status==="scanned"){
@@ -4981,6 +5308,7 @@ async function ucSubmit(accountId){
       box.innerHTML=r.accounts.map(a=>'<button type="button" class="uc-acct" data-aid="'+esc(a.accountId)+'">'+esc(a.label)+'</button>').join("");
       return;
     }
+    curSelCh="uc_platform";
     document.getElementById("ucStatus").textContent="登录成功："+(r.nick||"");
     toast("九游登录成功，请重启 "+curGameName);setTimeout(()=>{closeUc();refresh();},800);
   }catch(e){document.getElementById("ucStatus").textContent="请求异常："+e;}
@@ -5051,9 +5379,37 @@ refresh();
             }
             return setJsonResponse(response, 400, { ok: false, error: "unknown_mode" });
         }
+        if (pathStr === "/api/account/select") {
+            const ch = String(q.ch || "");
+            const aid = String(q.aid || "");
+            if (!getChannelCfg(gid, ch) || !selectChannelAccount(gs, ch, aid)) {
+                return setJsonResponse(response, 400, { ok: false, error: "account_not_found" });
+            }
+            gs.activeMode = ch;
+            if (isPlainObject(state.pendingBridgeQr) && state.pendingBridgeQr.gameId === gid) {
+                state.pendingBridgeQr = null;
+            }
+            saveState(state);
+            return setJsonResponse(response, 200, { ok: true, gameId: gid, activeMode: ch, activeAccountId: aid });
+        }
+        if (pathStr === "/api/account/remove") {
+            const ch = String(q.ch || "");
+            const aid = String(q.aid || "");
+            const res = removeChannelAccount(gs, ch, aid);
+            if (!res.removed) return setJsonResponse(response, 400, { ok: false, error: "account_not_found" });
+            if (res.remaining === 0) {
+                delete gs.pendingQr[ch];
+                if (gs.activeMode === ch) gs.activeMode = "ios";
+            }
+            if (isPlainObject(state.pendingBridgeQr) && state.pendingBridgeQr.gameId === gid && state.pendingBridgeQr.mode === ch) {
+                state.pendingBridgeQr = null;
+            }
+            saveState(state);
+            return setJsonResponse(response, 200, { ok: true, gameId: gid, remaining: res.remaining, activeMode: gs.activeMode, activeAccountId: res.activeId });
+        }
         if (pathStr === "/api/clear") {
             const id = String(q.id || "");
-            delete gs.creds[id];
+            clearChannelCreds(gs, id);
             delete gs.pendingQr[id];
             if (gs.activeMode === id) gs.activeMode = "ios";
             if (isPlainObject(state.pendingBridgeQr) && state.pendingBridgeQr.gameId === gid && state.pendingBridgeQr.mode === id) {
@@ -5064,29 +5420,33 @@ refresh();
         }
         if (pathStr === "/api/vivo_sub") {
             const cfg = getChannelCfg(gid, "nearme_vivo");
-            const c = gs.creds.nearme_vivo;
+            const c = getChannelCred(gs, "nearme_vivo");
             const sub = String(q.sub || "");
             if (!cfg || !c || !sub) return setJsonResponse(response, 400, { ok: false });
             const found = (c.subAccounts || []).find((s) => s.subOpenId === sub);
             if (!found) return setJsonResponse(response, 400, { ok: false });
-            c.subOpenId = found.subOpenId;
-            const prefix = String(c.nick || "").split("-")[0];
-            c.nick = (prefix ? prefix + "-" : "") + found.nickName;
-            const useRes = await vivoUseSubAccount(cfg, c.cookies || {}, found.subOpenId);
-            if (useRes.ok) { c.openToken = useRes.openToken; c.cookies = useRes.cookies; }
+            const cred = Object.assign({}, c);
+            cred.subOpenId = found.subOpenId;
+            const prefix = String(cred.nick || "").split("-")[0];
+            cred.nick = (prefix ? prefix + "-" : "") + found.nickName;
+            const useRes = await vivoUseSubAccount(cfg, cred.cookies || {}, found.subOpenId);
+            if (useRes.ok) { cred.openToken = useRes.openToken; cred.cookies = useRes.cookies; }
+            saveChannelCred(gs, "nearme_vivo", cred);
             saveState(state);
             return setJsonResponse(response, 200, { ok: true });
         }
         if (pathStr === "/api/oppo_sub") {
             const cfg = getChannelCfg(gid, "oppo");
-            const c = gs.creds.oppo;
+            const c = getChannelCred(gs, "oppo");
             const sub = String(q.sub || "");
             if (!cfg || !c || !sub) return setJsonResponse(response, 400, { ok: false });
             const found = (c.subAccounts || []).find((s) => s.subOpenId === sub);
             if (!found) return setJsonResponse(response, 400, { ok: false });
-            c.chosenAccountId = found.subOpenId;
-            c.nick = found.nickName;
-            c.updatedAt = Date.now();
+            const cred = Object.assign({}, c);
+            cred.chosenAccountId = found.subOpenId;
+            cred.nick = found.nickName;
+            cred.updatedAt = Date.now();
+            saveChannelCred(gs, "oppo", cred);
             saveState(state);
             return setJsonResponse(response, 200, { ok: true });
         }
@@ -5099,7 +5459,7 @@ refresh();
                 if (ch === "myapp") return setJsonResponse(response, 200, await startMyAppQr(state, gid));
                 return setJsonResponse(response, 400, { ok: false, error: "unsupported_qr_channel" });
             } catch (err) {
-                return setJsonResponse(response, 200, { ok: false, error: String(err && err.message ? err.message : err) });
+                return setJsonResponse(response, 200, { ok: false, error: formatErr(err) });
             }
         }
         if (pathStr === "/api/qr/poll") {
@@ -5111,7 +5471,7 @@ refresh();
                 if (ch === "myapp") return setJsonResponse(response, 200, await pollMyAppQr(state, gid));
                 return setJsonResponse(response, 400, { status: "error", msg: "unsupported_qr_channel" });
             } catch (err) {
-                return setJsonResponse(response, 200, { status: "error", msg: String(err && err.message ? err.message : err) });
+                return setJsonResponse(response, 200, { status: "error", msg: formatErr(err) });
             }
         }
         if (pathStr === "/api/uc/send_sms") {
@@ -5120,7 +5480,7 @@ refresh();
                 const targetGid = resolveGameId(body.game || gid);
                 return setJsonResponse(response, 200, await ucSendSms(state, targetGid, body.mobile, body.countryCode));
             } catch (err) {
-                return setJsonResponse(response, 200, { ok: false, error: String(err && err.message ? err.message : err) });
+                return setJsonResponse(response, 200, { ok: false, error: formatErr(err) });
             }
         }
         if (pathStr === "/api/uc/login") {
@@ -5129,7 +5489,7 @@ refresh();
                 const targetGid = resolveGameId(body.game || gid);
                 return setJsonResponse(response, 200, await ucLoginBySms(state, targetGid, body.mobile, body.smsCode, body.countryCode, body.serviceTicket, body.accountId));
             } catch (err) {
-                return setJsonResponse(response, 200, { ok: false, error: String(err && err.message ? err.message : err) });
+                return setJsonResponse(response, 200, { ok: false, error: formatErr(err) });
             }
         }
 
