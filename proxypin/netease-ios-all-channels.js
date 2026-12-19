@@ -142,226 +142,261 @@ var _NETEASE_ALL = (function () {
 
     const GAMES = {
         ma75: {
-            gameId: "ma75",
+            game_id: "ma75",
             name: "光·遇",
-            signKey: "lM8jwFDFbrbKABNJr3IAKZHyavfDQfHu",
-            disableSelectPlatform: true,
+            sign_key: "lM8jwFDFbrbKABNJr3IAKZHyavfDQfHu",
+            disable_select_platform: true,
             channels: {
                 "4399com": {
-                    gameKey: "114816",
-                    bid: "com.netease.sky.m4399",
-                    sdkVersion: "3.16.0",
-                    gameVersion: "0.14.0",
-                    gameVersionCode: 140,
+                    game_key: "114816",
+                    package_name: "com.netease.sky.m4399",
+                    sdk_version: "3.16.0",
+                    game_version: "0.14.0",
+                    game_version_code: 140,
                 },
                 bilibili_sdk: {
-                    biliGameId: "833",
-                    appKey: "h9Ejat5tFh81cq8",
-                    sdkVersion: "5.9.6",
+                    bili_game_id: "833",
+                    app_key: "h9Ejat5tFh81cq8",
+                    sdk_version: "5.9.6",
                 },
                 huawei: {
-                    appId: "100685413",
-                    cpId: "900086000000106632",
-                    packageName: "com.netease.sky.huawei",
-                    sdkVersion: "6.1.0.301",
+                    app_id: "100685413",
+                    cp_id: "900086000000106632",
+                    package_name: "com.netease.sky.huawei",
+                    sdk_version: "6.1.0.301",
                 },
                 honor_sdk: {
-                    appId: "104450825",
-                    cpId: "109999802650",
-                    packageName: "com.netease.sky.honor",
-                    sdkVersion: "2.0.17.301",
+                    app_id: "104450825",
+                    cp_id: "109999802650",
+                    package_name: "com.netease.sky.honor",
+                    sdk_version: "2.0.17.301",
                 },
                 nearme_vivo: {
-                    gamePackage: "com.netease.sky.vivo",
-                    sdkVersion: "4.7.2.0",
+                    package_name: "com.netease.sky.vivo",
+                    sdk_version: "4.7.2.0",
                 },
                 oppo: {
-                    packageName: "com.netease.sky.nearme.gamecenter",
-                    sdkVersion: "6070105",
+                    package_name: "com.netease.sky.nearme.gamecenter",
+                    sdk_version: "6070105",
                 },
                 myapp: {
-                    wxAppId: "wx365db603f56bf4da",
-                    offerId: "1109425751",
-                    sdkVersion: "2.2.2",
+                    wx_app_id: "wx365db603f56bf4da",
+                    offer_id: "1109425751",
+                    sdk_version: "2.2.2",
                 },
                 uc_platform: {
-                    ucGameId: 918836,
-                    versionCode: 412659,
-                    versionName: "0.16.5",
-                    sdkVersion: "9.7.12.0",
+                    uc_game_id: 918836,
+                    version_code: 412659,
+                    version_name: "0.16.5",
+                    sdk_version: "9.7.12.0",
                 },
             },
         },
         g66: {
-            gameId: "g66",
+            game_id: "g66",
             name: "明日之后",
-            signKey: "-BQb6RCHHhYI1ADS6pJigOehE-sITVya",
+            sign_key: "-BQb6RCHHhYI1ADS6pJigOehE-sITVya",
             channels: {
                 "4399com": {
-                    gameKey: "114816",
-                    bid: "com.netease.mrzh.m4399",
-                    sdkVersion: "3.14.4",
+                    game_key: "114816",
+                    package_name: "com.netease.mrzh.m4399",
+                    sdk_version: "3.14.4",
                 },
                 huawei: {
-                    appId: "100245697",
-                    cpId: "900086000000106632",
-                    packageName: "com.netease.mrzh.huawei",
-                    sdkVersion: "6.1.0.301",
+                    app_id: "100245697",
+                    cp_id: "900086000000106632",
+                    package_name: "com.netease.mrzh.huawei",
+                    sdk_version: "6.1.0.301",
                 },
                 honor_sdk: {
-                    appId: "104451293",
-                    cpId: "109999802650",
-                    packageName: "com.netease.mrzh.honor",
-                    sdkVersion: "2.0.15.301",
+                    app_id: "104451293",
+                    cp_id: "109999802650",
+                    package_name: "com.netease.mrzh.honor",
+                    sdk_version: "2.0.15.301",
                 },
                 nearme_vivo: {
-                    gamePackage: "com.netease.mrzh.vivo",
-                    sdkVersion: "4.7.2.0",
+                    package_name: "com.netease.mrzh.vivo",
+                    sdk_version: "4.7.2.0",
                 },
                 oppo: {
-                    packageName: "com.netease.mrzh.nearme.gamecenter",
-                    sdkVersion: "6070105",
+                    package_name: "com.netease.mrzh.nearme.gamecenter",
+                    sdk_version: "6070105",
                 },
                 myapp: {
-                    wxAppId: "wx0e002353baf972cb",
-                    offerId: "1106958946",
-                    sdkVersion: "2.2.2",
+                    wx_app_id: "wx0e002353baf972cb",
+                    offer_id: "1106958946",
+                    sdk_version: "2.2.2",
                 },
             },
         },
         h55: {
-            gameId: "h55",
+            game_id: "h55",
             name: "第五人格",
-            signKey: "SvShWXDcmogbZJoU3YWe3Su3Ci-mCRcw",
-            injectPlatformProp: true,
+            sign_key: "SvShWXDcmogbZJoU3YWe3Su3Ci-mCRcw",
+            inject_platform_prop: true,
             channels: {
                 "4399com": {
-                    gameKey: "114816",
-                    bid: "com.netease.dwrg.m4399",
-                    sdkVersion: "3.16.0",
+                    game_key: "114816",
+                    package_name: "com.netease.dwrg.m4399",
+                    sdk_version: "3.16.0",
                 },
                 bilibili_sdk: {
-                    biliGameId: "301",
-                    appKey: "h9Ejat5tFh81cq8",
-                    sdkVersion: "5.9.6",
+                    bili_game_id: "301",
+                    app_key: "h9Ejat5tFh81cq8",
+                    sdk_version: "5.9.6",
                 },
                 huawei: {
-                    appId: "100129243",
-                    cpId: "900086000000106632",
-                    packageName: "com.netease.dwrg.huawei",
-                    sdkVersion: "6.1.0.301",
+                    app_id: "100129243",
+                    cp_id: "900086000000106632",
+                    package_name: "com.netease.dwrg.huawei",
+                    sdk_version: "6.1.0.301",
                 },
                 honor_sdk: {
-                    appId: "104450525",
-                    cpId: "109999802650",
-                    packageName: "com.netease.dwrg.honor",
-                    sdkVersion: "2.0.14.301",
+                    app_id: "104450525",
+                    cp_id: "109999802650",
+                    package_name: "com.netease.dwrg.honor",
+                    sdk_version: "2.0.14.301",
                 },
                 nearme_vivo: {
-                    gamePackage: "com.netease.dwrg5.vivo",
-                    sdkVersion: "4.7.2.0",
+                    package_name: "com.netease.dwrg5.vivo",
+                    sdk_version: "4.7.2.0",
                 },
                 oppo: {
-                    packageName: "com.netease.dwrg.nearme.gamecenter",
-                    sdkVersion: "6070105",
+                    package_name: "com.netease.dwrg.nearme.gamecenter",
+                    sdk_version: "6070105",
                 },
                 myapp: {
-                    wxAppId: "wxc88a4fdf253cb98c",
-                    offerId: "1106682786",
-                    sdkVersion: "2.2.2",
+                    wx_app_id: "wxc88a4fdf253cb98c",
+                    offer_id: "1106682786",
+                    sdk_version: "2.2.2",
                 },
                 uc_platform: {
-                    ucGameId: 800051,
-                    versionCode: 262401653,
-                    versionName: "2026.0828.1653",
-                    sdkVersion: "9.7.10.0",
+                    uc_game_id: 800051,
+                    version_code: 262401653,
+                    version_name: "2026.0828.1653",
+                    sdk_version: "9.7.10.0",
                 },
             },
         },
         g37: {
-            gameId: "g37",
+            game_id: "g37",
             name: "阴阳师",
-            signKey: "67NZ2Sw4p_QHNoSi1XTm7fJSb0-fpQVf",
-            useSimulatorBridge: true,
-            qr_create_params: {
+            sign_key: "67NZ2Sw4p_QHNoSi1XTm7fJSb0-fpQVf",
+            use_simulator_bridge: true,
+            qr_code_params: {
                 cv: "a5.21.0",
                 app_channel: "netease.mumumnqmacos_cps_dev",
                 qrcode_channel_type: "3",
             },
             channels: {
                 "4399com": {
-                    gameKey: "114816",
-                    bid: "com.netease.onmyoji.m4399",
-                    sdkVersion: "3.12.2",
+                    game_key: "114816",
+                    package_name: "com.netease.onmyoji.m4399",
+                    sdk_version: "3.12.2",
                 },
                 bilibili_sdk: {
-                    biliGameId: "166",
-                    appKey: "8dd76735d22d4191b4eefdc3152f79ac",
-                    sdkVersion: "5.9.6",
+                    bili_game_id: "166",
+                    app_key: "8dd76735d22d4191b4eefdc3152f79ac",
+                    sdk_version: "5.9.6",
                 },
                 huawei: {
-                    appId: "10531189",
-                    cpId: "900086000000106632",
-                    packageName: "com.netease.onmyoji.huawei",
-                    sdkVersion: "6.1.0.301",
-                    extraSdkInfo: true,
+                    app_id: "10531189",
+                    cp_id: "900086000000106632",
+                    package_name: "com.netease.onmyoji.huawei",
+                    sdk_version: "6.1.0.301",
+                    extra_sdk_info: true,
                 },
                 honor_sdk: {
-                    appId: "104451104",
-                    cpId: "109999802650",
-                    packageName: "com.netease.onmyoji.honor",
-                    sdkVersion: "2.0.14.301",
+                    app_id: "104451104",
+                    cp_id: "109999802650",
+                    package_name: "com.netease.onmyoji.honor",
+                    sdk_version: "2.0.14.301",
                 },
                 nearme_vivo: {
-                    gamePackage: "com.netease.onmyoji.vivo",
-                    sdkVersion: "4.7.2.0",
+                    package_name: "com.netease.onmyoji.vivo",
+                    sdk_version: "4.7.2.0",
                 },
                 oppo: {
-                    packageName: "com.netease.onmyoji.nearme.gamecenter",
-                    sdkVersion: "6070105",
+                    package_name: "com.netease.onmyoji.nearme.gamecenter",
+                    sdk_version: "6070105",
                 },
                 myapp: {
-                    wxAppId: "wx29b9e58996008b84",
-                    offerId: "1105545164",
-                    sdkVersion: "2.2.2",
+                    wx_app_id: "wx29b9e58996008b84",
+                    offer_id: "1105545164",
+                    sdk_version: "2.2.2",
                 },
             },
         },
         u5: {
-            gameId: "u5",
+            game_id: "u5",
             name: "蛋仔派对",
-            signKey: "AFhte0-UFSsBUxO3yaM747mxyQHGiG06",
-            injectPlatformProp: true,
+            sign_key: "AFhte0-UFSsBUxO3yaM747mxyQHGiG06",
+            inject_platform_prop: true,
             channels: {
                 "4399com": {
-                    gameKey: "114816",
-                    bid: "com.netease.party.m4399",
-                    sdkVersion: "3.14.4",
+                    game_key: "114816",
+                    package_name: "com.netease.party.m4399",
+                    sdk_version: "3.14.4",
                 },
                 huawei: {
-                    appId: "103596439",
-                    cpId: "900086000000106632",
-                    packageName: "com.netease.party.huawei",
-                    sdkVersion: "6.1.0.301",
+                    app_id: "103596439",
+                    cp_id: "900086000000106632",
+                    package_name: "com.netease.party.huawei",
+                    sdk_version: "6.1.0.301",
                 },
                 honor_sdk: {
-                    appId: "786809",
-                    cpId: "786810",
-                    packageName: "com.netease.party.honor",
-                    sdkVersion: "2.0.17.301",
+                    app_id: "786809",
+                    cp_id: "786810",
+                    package_name: "com.netease.party.honor",
+                    sdk_version: "2.0.17.301",
                 },
                 nearme_vivo: {
-                    gamePackage: "com.netease.party.vivo",
-                    sdkVersion: "4.7.2.0",
+                    package_name: "com.netease.party.vivo",
+                    sdk_version: "4.7.2.0",
                 },
                 oppo: {
-                    packageName: "com.netease.party.nearme.gamecenter",
-                    sdkVersion: "6070105",
+                    package_name: "com.netease.party.nearme.gamecenter",
+                    sdk_version: "6070105",
                 },
                 myapp: {
-                    wxAppId: "wx7869269b36f12fb3",
-                    offerId: "1112051453",
-                    sdkVersion: "2.2.2",
+                    wx_app_id: "wx7869269b36f12fb3",
+                    offer_id: "1112051453",
+                    sdk_version: "2.2.2",
+                },
+            },
+        },
+        ma78: {
+            game_id: "ma78",
+            name: "实况足球",
+            sign_key: "QFfWa20Aj-kErIZJULkRbVIvgfSme676",
+            inject_platform_prop: true,
+            qr_code_params: {
+                cv: "a5.21.0",
+                app_channel: "netease.mumumnqmacos_cps_dev",
+                qrcode_channel_type: "3",
+            },
+            channels: {
+                huawei: {
+                    app_id: "100190221",
+                    cp_id: "900086000000106632",
+                    package_name: "com.netease.pes.huawei",
+                    sdk_version: "6.13.0.300",
+                },
+                honor_sdk: {
+                    app_id: "104451084",
+                    cp_id: "109999802650",
+                    package_name: "com.netease.pes.honor",
+                    sdk_version: "2.0.17.301",
+                },
+                nearme_vivo: {
+                    package_name: "com.netease.pes.vivo",
+                    sdk_version: "4.7.2.0",
+                },
+                uc_platform: {
+                    uc_game_id: 546815,
+                    version_code: 311010002,
+                    version_name: "11.1.0",
+                    sdk_version: "9.7.12.0",
                 },
             },
         },
@@ -850,7 +885,7 @@ var _NETEASE_ALL = (function () {
         if (!game || !game.channels) return null;
         if (channelId === "myapp_qq") {
             const m = game.channels.myapp;
-            return m && m.offerId ? m : null;
+            return m && m.offer_id ? m : null;
         }
         return game.channels[channelId] || null;
     }
@@ -1285,11 +1320,11 @@ var _NETEASE_ALL = (function () {
         return {
             DEVICE_IDENTIFIER: String(d.DEVICE_IDENTIFIER || "pc-idv-login"),
             PLATFORM_TYPE: "android",
-            SDK_VERSION: cfg.sdkVersion,
-            GAME_KEY: cfg.gameKey,
-            GAME_VERSION: String(d.GAME_VERSION || cfg.gameVersion || "1.0.0"),
-            GAME_VERSION_CODE: Number(d.GAME_VERSION_CODE || cfg.gameVersionCode || 100),
-            BID: cfg.bid,
+            SDK_VERSION: cfg.sdk_version,
+            GAME_KEY: cfg.game_key,
+            GAME_VERSION: String(d.GAME_VERSION || cfg.game_version || "1.0.0"),
+            GAME_VERSION_CODE: Number(d.GAME_VERSION_CODE || cfg.game_version_code || 100),
+            BID: cfg.package_name,
             RUNTIME: "android",
             CANAL_IDENTIFIER: CHANNEL_COMMON.m4399.channel,
             UDID: String(d.UDID || build4399Udid()),
@@ -1411,7 +1446,7 @@ var _NETEASE_ALL = (function () {
         saveState(state);
         return {
             channel: "4399com",
-            sdkVersion: cfg.sdkVersion,
+            sdkVersion: cfg.sdk_version,
             uid: cred.uid,
             session: cred.state,
             escapeSlash: true,
@@ -1440,10 +1475,10 @@ var _NETEASE_ALL = (function () {
         if (!cfg) return { ok: false, error: "当前游戏未配置 B 站渠道" };
         const gs = getGameState(state, gid);
         const params = {
-            game_id: cfg.biliGameId,
+            game_id: cfg.bili_game_id,
             timestamp: String(Math.floor(Date.now() / 1000)),
         };
-        params.sign = biliSign(params, cfg.appKey);
+        params.sign = biliSign(params, cfg.app_key);
         const resp = await fetchDirect(CHANNEL_COMMON.bilibili.qrGenUrl, "POST", {
             "Content-Type": "application/x-www-form-urlencoded",
         }, encodeForm(params));
@@ -1469,14 +1504,14 @@ var _NETEASE_ALL = (function () {
         const p = gs.pendingQr.bilibili_sdk;
         if (!cfg || !p || !p.ticket) return { status: "expired", msg: "请先生成二维码" };
         const params = {
-            game_id: cfg.biliGameId,
+            game_id: cfg.bili_game_id,
             is_gov_ver: "1",
             merchant_id: "",
             ticket: p.ticket,
             timestamp: String(Math.floor(Date.now() / 1000)),
             zone_id: "",
         };
-        params.sign = biliSign(params, cfg.appKey);
+        params.sign = biliSign(params, cfg.app_key);
         const resp = await fetchDirect(CHANNEL_COMMON.bilibili.qrPollUrl, "POST", {
             "Content-Type": "application/x-www-form-urlencoded",
         }, encodeForm(params));
@@ -1511,10 +1546,10 @@ var _NETEASE_ALL = (function () {
         try {
             const params = {
                 access_key: cred.accessKey,
-                game_id: cfg.biliGameId,
+                game_id: cfg.bili_game_id,
                 is_gov_ver: "1",
             };
-            params.sign = biliSign(params, cfg.appKey);
+            params.sign = biliSign(params, cfg.app_key);
             const resp = await fetchDirect(CHANNEL_COMMON.bilibili.autoLoginUrl + "?" + encodeForm(params), "POST", {});
             const data = JSON.parse(resp.body || "{}");
             if (data.code === 0 && data.uid) {
@@ -1529,7 +1564,7 @@ var _NETEASE_ALL = (function () {
         } catch (_) {}
         return {
             channel: "bilibili_sdk",
-            sdkVersion: cfg.sdkVersion,
+            sdkVersion: cfg.sdk_version,
             uid: cred.uid,
             session: cred.accessKey,
             escapeSlash: true,
@@ -1671,19 +1706,19 @@ var _NETEASE_ALL = (function () {
         }
         const st = cred.serviceToken;
         if (!st || st.length < 20) return "";
-        const transformed = st.slice(0, 20) + sha256Hex(st + ":" + cfg.packageName);
-        const url = CHANNEL_COMMON.huawei.oauthHost + "/oauth2/v3/silent_token?client_id=" + cfg.appId +
+        const transformed = st.slice(0, 20) + sha256Hex(st + ":" + cfg.package_name);
+        const url = CHANNEL_COMMON.huawei.oauthHost + "/oauth2/v3/silent_token?client_id=" + cfg.app_id +
             "&sdkVersion=61400300&ctrID=" + hwCtrId();
         const body = encodeForm({
             grant_type: "service_token",
             service_token: transformed,
             scope: "openid",
             device_type: "6",
-            package_name: cfg.packageName,
+            package_name: cfg.package_name,
             siteId: "1",
             device_id: dev.device_uuid,
             need_code: "true",
-            client_id: cfg.appId,
+            client_id: cfg.app_id,
         });
         const resp = await fetchDirect(url, "POST", {
             "Content-Type": "application/x-www-form-urlencoded",
@@ -1730,12 +1765,12 @@ var _NETEASE_ALL = (function () {
                 phoneType: dev.phoneType,
                 androidVersion: dev.androidVersion,
                 method: "client.hms.gs.getGameAuthSign",
-                appId: cfg.appId,
-                cpId: cfg.cpId,
-                gamePackage: cfg.packageName,
+                appId: cfg.app_id,
+                cpId: cfg.cp_id,
+                gamePackage: cfg.package_name,
                 idType: 2,
                 gamePopTime: 0,
-                extraBody: "json=" + JSON.stringify({ appId: cfg.appId }),
+                extraBody: "json=" + JSON.stringify({ appId: cfg.app_id }),
                 accessToken: at,
             };
             const resp = await fetchDirect(CHANNEL_COMMON.huawei.gameApi, "POST", {
@@ -1760,7 +1795,7 @@ var _NETEASE_ALL = (function () {
         if (!authData) return null;
 
         const playerLevel = String(authData.playerLevel !== undefined ? authData.playerLevel : "1");
-        const extraData = cfg.extraSdkInfo
+        const extraData = cfg.extra_sdk_info
             ? JSON.stringify({
                 playerLevel,
                 sdk_info: {
@@ -1773,7 +1808,7 @@ var _NETEASE_ALL = (function () {
 
         return {
             channel: "huawei",
-            sdkVersion: cfg.sdkVersion,
+            sdkVersion: cfg.sdk_version,
             uid: String(authData.playerId),
             session: String(authData.gameAuthSign),
             escapeSlash: false,
@@ -1781,14 +1816,14 @@ var _NETEASE_ALL = (function () {
             extraReq: {
                 is_unisdk_guest: 0,
                 anonymous: "",
-                get_access_token: cfg.extraSdkInfo ? "1" : "0",
+                get_access_token: cfg.extra_sdk_info ? "1" : "0",
                 extra_data: extraData,
                 timestamp: String(authData.ts),
                 realname: JSON.stringify({ realname_type: 0, duration: 0 }),
             },
             extraSeed: {
                 anonymous: "",
-                get_access_token: cfg.extraSdkInfo ? "1" : "0",
+                get_access_token: cfg.extra_sdk_info ? "1" : "0",
                 extra_data: extraData,
                 timestamp: String(authData.ts),
                 realname: JSON.stringify({ realname_type: 0, duration: 0 }),
@@ -1845,7 +1880,7 @@ var _NETEASE_ALL = (function () {
             accessToken: token || "",
             randomId: dev.deviceId,
             chId: hc.chId,
-            pName: cfg.packageName,
+            pName: cfg.package_name,
             apkVer: hc.apkVer,
             apkVerName: hc.apkVerName,
             hman: dev.brand,
@@ -1870,7 +1905,7 @@ var _NETEASE_ALL = (function () {
     async function honorExchangeOAuthCode(cfg, cred, dev) {
         const st = cred.serviceToken;
         if (!st || st.length < 20) return "";
-        const transformed = st.slice(0, 20) + sha256Hex(st + ":" + cfg.packageName);
+        const transformed = st.slice(0, 20) + sha256Hex(st + ":" + cfg.package_name);
         const res = await honorAccountPost(
             cred.siteId || "1", 2, "/oauth2/v3/silent_token",
             encodeForm({
@@ -1878,17 +1913,17 @@ var _NETEASE_ALL = (function () {
                 service_token: transformed,
                 scope: "openid",
                 device_type: "6",
-                package_name: cfg.packageName,
+                package_name: cfg.package_name,
                 siteId: String(cred.siteId || "1"),
                 device_id: dev.accountDeviceId,
                 need_code: "true",
                 app_version: "",
-                client_id: cfg.appId,
+                client_id: cfg.app_id,
             }),
             "application/x-www-form-urlencoded; charset=UTF-8",
             dev, {},
-            { client_id: cfg.appId },
-            { PKG: cfg.packageName, APPID: cfg.appId, UID: cred.userId || "" }
+            { client_id: cfg.app_id },
+            { PKG: cfg.package_name, APPID: cfg.app_id, UID: cred.userId || "" }
         );
         let d = {};
         try { d = JSON.parse(res.body || "{}"); } catch (_) {}
@@ -1906,7 +1941,7 @@ var _NETEASE_ALL = (function () {
             "Content-Type": "application/json",
         }, JSON.stringify({
             amsPackageName: hc.amsPkg,
-            appId: cfg.appId,
+            appId: cfg.app_id,
             oauthCode,
             realNameAuthMode: 0,
             scene: 0,
@@ -2090,7 +2125,7 @@ var _NETEASE_ALL = (function () {
 
         return {
             channel: "honor_sdk",
-            sdkVersion: cfg.sdkVersion,
+            sdkVersion: cfg.sdk_version,
             uid: String(cred.unionToken.openId),
             session: String(cred.unionToken.token),
             escapeSlash: false,
@@ -2109,7 +2144,7 @@ var _NETEASE_ALL = (function () {
     // ── Channel 5: VIVO ───────────────────────────────────────
 
     async function vivoFetchSubAccounts(cfg, cookies) {
-        const url = CHANNEL_COMMON.vivo.getBaseUrl + "?gamePackage=" + quoteStrict(cfg.gamePackage);
+        const url = CHANNEL_COMMON.vivo.getBaseUrl + "?gamePackage=" + quoteStrict(cfg.package_name);
         const resp = await fetchDirect(url, "GET", {
             Cookie: serializeCookies(cookies),
             "User-Agent": CHANNEL_COMMON.vivo.ua,
@@ -2129,7 +2164,7 @@ var _NETEASE_ALL = (function () {
         }, encodeForm({
             noLoading: "true",
             subOpenId,
-            gamePackage: cfg.gamePackage,
+            gamePackage: cfg.package_name,
         }));
         const newCookies = mergeSetCookies(cookies, resp.headers);
         let d = {};
@@ -2211,7 +2246,7 @@ var _NETEASE_ALL = (function () {
 
         return {
             channel: "nearme_vivo",
-            sdkVersion: cfg.sdkVersion,
+            sdkVersion: cfg.sdk_version,
             uid: String(cred.subOpenId),
             session: String(cred.openToken),
             escapeSlash: true,
@@ -2817,15 +2852,15 @@ var _NETEASE_ALL = (function () {
             authorized: true,
             updatedAt: Date.now(),
         };
-        const sdkVer = parseInt(cfg.sdkVersion, 10) || 6070105;
+        const sdkVer = parseInt(cfg.sdk_version, 10) || 6070105;
         const secondaryToken = oppoPickSecondaryToken(cred);
         let displayNick = ssoid;
 
-        if (secondaryToken && cfg.packageName) {
+        if (secondaryToken && cfg.package_name) {
             try {
-                const loginRes = await oppoCallGameSdkLogin(cfg.packageName, secondaryToken, dev, sdkVer);
+                const loginRes = await oppoCallGameSdkLogin(cfg.package_name, secondaryToken, dev, sdkVer);
                 if (loginRes.userName) displayNick = loginRes.userName;
-                const roleRes = await oppoCallGameSdkLatestRole(cfg.packageName, secondaryToken, dev, sdkVer);
+                const roleRes = await oppoCallGameSdkLatestRole(cfg.package_name, secondaryToken, dev, sdkVer);
                 const acctList = roleRes.accounts.length > 0 ? roleRes.accounts : loginRes.fallbackAccounts;
                 if (acctList.length > 0) {
                     const fmt = oppoFormatRoleAccounts(acctList);
@@ -2858,19 +2893,19 @@ var _NETEASE_ALL = (function () {
         const cfg = getChannelCfg(gid, "oppo");
         const gs = getGameState(state, gid);
         const c = getChannelCred(gs, "oppo");
-        if (!cfg || !c || !isPlainObject(c.loginResp) || !cfg.packageName) return null;
+        if (!cfg || !c || !isPlainObject(c.loginResp) || !cfg.package_name) return null;
 
         const cred = Object.assign({}, c);
         const loginResp = Object.assign({}, c.loginResp);
         cred.loginResp = loginResp;
-        const sdkVer = parseInt(cfg.sdkVersion, 10) || 6070105;
+        const sdkVer = parseInt(cfg.sdk_version, 10) || 6070105;
         let dev = ensureOppoDevice(state, gid, String(loginResp.deviceId || ""));
         let secondaryToken = oppoPickSecondaryToken(cred);
         let diag = "cached";
 
         let loginRes = null;
         if (secondaryToken) {
-            try { loginRes = await oppoCallGameSdkLogin(cfg.packageName, secondaryToken, dev, sdkVer); } catch (_) {}
+            try { loginRes = await oppoCallGameSdkLogin(cfg.package_name, secondaryToken, dev, sdkVer); } catch (_) {}
         }
         if (!loginRes || (loginRes.code && loginRes.code !== "200") || !loginRes.ticket) {
             let refreshResp = null;
@@ -2887,12 +2922,12 @@ var _NETEASE_ALL = (function () {
             }
             secondaryToken = oppoPickSecondaryToken(cred);
             if (!secondaryToken) return null;
-            loginRes = await oppoCallGameSdkLogin(cfg.packageName, secondaryToken, dev, sdkVer);
+            loginRes = await oppoCallGameSdkLogin(cfg.package_name, secondaryToken, dev, sdkVer);
             diag = "rt_ok";
         }
         if (!loginRes || (loginRes.code && loginRes.code !== "200") || !loginRes.ticket) return null;
 
-        const roleRes = await oppoCallGameSdkLatestRole(cfg.packageName, secondaryToken, dev, sdkVer);
+        const roleRes = await oppoCallGameSdkLatestRole(cfg.package_name, secondaryToken, dev, sdkVer);
         const acctList = roleRes.accounts.length > 0 ? roleRes.accounts : loginRes.fallbackAccounts;
         if (acctList.length === 0) return null;
 
@@ -2997,10 +3032,10 @@ var _NETEASE_ALL = (function () {
             "https://ysdk.qq.com/auth/wx_scan_code_login?" + encodeForm({
                 noncestr: "netease-all-" + ts,
                 scope: "snsapi_userinfo,snsapi_friend,snsapi_message",
-                wx_appid: cfg.wxAppId,
+                wx_appid: cfg.wx_app_id,
                 loginplatform: "2",
                 sig,
-                appid: cfg.wxAppId,
+                appid: cfg.wx_app_id,
                 timestamp: ts,
             }),
             "GET", {}
@@ -3059,14 +3094,14 @@ var _NETEASE_ALL = (function () {
             "https://ysdk.qq.com/auth/wx_verify_code?" + encodeForm({
                 channel: "00000000",
                 code: String(poll.wx_code),
-                offerid: cfg.offerId,
+                offerid: cfg.offer_id,
                 platform: "desktop_m_wechat",
                 client_hope_switch: "1",
-                wx_appid: cfg.wxAppId,
-                version: cfg.sdkVersion,
+                wx_appid: cfg.wx_app_id,
+                version: cfg.sdk_version,
                 sig: p.sig,
                 anti_hope_switch: "1",
-                appid: cfg.wxAppId,
+                appid: cfg.wx_app_id,
                 timestamp: p.ts,
             }),
             "GET", {}
@@ -3119,7 +3154,7 @@ var _NETEASE_ALL = (function () {
             try {
                 const resp = await fetchDirect(
                     "https://api.weixin.qq.com/sns/oauth2/refresh_token?" + encodeForm({
-                        appid: cfg.wxAppId,
+                        appid: cfg.wx_app_id,
                         grant_type: "refresh_token",
                         refresh_token: cred.rtk,
                     }),
@@ -3153,7 +3188,7 @@ var _NETEASE_ALL = (function () {
 
         return {
             channel: "myapp",
-            sdkVersion: cfg.sdkVersion,
+            sdkVersion: cfg.sdk_version,
             uid: cred.openid,
             session: cred.atk,
             escapeSlash: true,
@@ -3215,7 +3250,7 @@ var _NETEASE_ALL = (function () {
 
     async function exchangeMyAppQqCode(cfg, code, pf, pfkey) {
         const timestamp = String(Math.floor(Date.now() / 1000));
-        const body = JSON.stringify({ appID: String(cfg.offerId), loginCode: String(code) });
+        const body = JSON.stringify({ appID: String(cfg.offer_id), loginCode: String(code) });
         const signStr = "POST\n/cmd/QQCodeLogin\njson\nysdk\n" + timestamp + "\n" + body;
         const digest = hmacSha256Base64(CHANNEL_COMMON.myapp.qqCodeKey, signStr);
         const resp = await fetchDirect("https://ysdk.qq.com/cmd/QQCodeLogin?", "POST", {
@@ -3248,7 +3283,7 @@ var _NETEASE_ALL = (function () {
         const resp = await fetchDirect(
             "https://ysdk.qq.com/auth/qq_verify_login?" + encodeForm({
                 channel: "00000000",
-                offerid: cfg.offerId,
+                offerid: cfg.offer_id,
                 atk: imp.accessToken,
                 ptk: imp.payToken || "",
                 openid: imp.openid,
@@ -3257,10 +3292,10 @@ var _NETEASE_ALL = (function () {
                 platform: "desktop_m_qq",
                 isCheckATK: "1",
                 isCheckPTK: "1",
-                version: cfg.sdkVersion,
+                version: cfg.sdk_version,
                 sig,
                 timestamp: ts,
-                appid: cfg.offerId,
+                appid: cfg.offer_id,
                 client_hope_switch: "1",
                 anti_hope_switch: "1",
                 visitor_switch: "-1",
@@ -3293,7 +3328,7 @@ var _NETEASE_ALL = (function () {
         state.pendingQqOAuth = { gameId: gid, createdAt: Date.now() };
         saveState(state);
         const loginUrl =
-            "https://openmobile.qq.com/oauth2.0/m_authorize?client_id=" + quoteStrict(cfg.offerId) +
+            "https://openmobile.qq.com/oauth2.0/m_authorize?client_id=" + quoteStrict(cfg.offer_id) +
             "&scope=all&redirect_uri=auth://tauth.qq.com/&style=qr&response_type=code";
         return setRedirectResponse(response, loginUrl);
     }
@@ -3323,7 +3358,7 @@ var _NETEASE_ALL = (function () {
             try {
                 const uResp = await fetchDirect(
                     "https://graph.qq.com/user/get_user_info?access_token=" + quoteStrict(tokenInfo.atk) +
-                    "&oauth_consumer_key=" + quoteStrict(cfg.offerId) +
+                    "&oauth_consumer_key=" + quoteStrict(cfg.offer_id) +
                     "&openid=" + quoteStrict(tokenInfo.openid),
                     "GET", {}
                 );
@@ -3394,7 +3429,7 @@ var _NETEASE_ALL = (function () {
             channel: "myapp",
             loginChannel: "myapp",
             appChannel: "myapp",
-            sdkVersion: cfg.sdkVersion,
+            sdkVersion: cfg.sdk_version,
             uid: c.openid,
             session: c.atk,
             escapeSlash: true,
@@ -3704,7 +3739,7 @@ var _NETEASE_ALL = (function () {
     function ucBuildGameData(cfg, dev) {
         return {
             cpId: 0,
-            gameId: cfg.ucGameId,
+            gameId: cfg.uc_game_id,
             channelId: "",
             serverId: 0,
             serverName: "",
@@ -3714,8 +3749,8 @@ var _NETEASE_ALL = (function () {
             zoneId: "",
             zoneName: "",
             apkChannelId: "",
-            versionCode: cfg.versionCode,
-            versionName: cfg.versionName,
+            versionCode: cfg.version_code,
+            versionName: cfg.version_name,
             brandId: "JY",
             firstInstallTime: Number(dev.firstInstallTime) || Date.now(),
             packType: "net",
@@ -3912,7 +3947,7 @@ var _NETEASE_ALL = (function () {
         if (!cred.sid || !cred.accountId) return null;
         return {
             channel: "uc_platform",
-            sdkVersion: cfg.sdkVersion,
+            sdkVersion: cfg.sdk_version,
             uid: String(cred.accountId),
             session: String(cred.sid),
             escapeSlash: true,
@@ -4013,7 +4048,7 @@ var _NETEASE_ALL = (function () {
                         else group.push(entry);
                         data.entrance[0] = group;
                     }
-                    if (!(game && game.disableSelectPlatform)) {
+                    if (!(game && game.disable_select_platform)) {
                         data.select_platform = true;
                         data.qrcode_select_platform = true;
                         if (isPlainObject(data.config)) {
@@ -4079,7 +4114,7 @@ var _NETEASE_ALL = (function () {
         const rawGameId = String(request.queries.jf_game_id || request.queries.game_id || getUrlQueryParam(url, "jf_game_id") || getUrlQueryParam(url, "game_id") || "");
         const sid = shortMpayGameId(rawGameId);
         const game = getGame(sid);
-        const overrides = (game && isPlainObject(game.qr_create_params)) ? game.qr_create_params : { cv: MPAY_QR_CV };
+        const overrides = (game && isPlainObject(game.qr_code_params)) ? game.qr_code_params : { cv: MPAY_QR_CV };
         for (const k of Object.keys(overrides)) {
             if (String(request.queries[k] || "") !== String(overrides[k])) {
                 request.queries[k] = String(overrides[k]);
@@ -4387,7 +4422,7 @@ var _NETEASE_ALL = (function () {
         const signPrefix = method + match[1] + (match[3] || "");
 
         if (!signKeyName || !HEX_SHA256_RE.test(origSign) ||
-            hmacSha256Hex(gameProfile.signKey, signPrefix + request.body + gasSuffix) !== origSign.toLowerCase()) {
+            hmacSha256Hex(gameProfile.sign_key, signPrefix + request.body + gasSuffix) !== origSign.toLowerCase()) {
             return request;
         }
 
@@ -4408,7 +4443,7 @@ var _NETEASE_ALL = (function () {
                 ? state.lastQrSauth
                 : null;
         const recentNeteaseQr = recentQrCh === "netease";
-        const useSimBridge = Boolean(gameProfile.useSimulatorBridge);
+        const useSimBridge = Boolean(gameProfile.use_simulator_bridge);
         const staleSimulator = useSimBridge && payload.login_channel === "netease_simulator";
         let staleChannelFixed = false;
         if ((mode === "official" || mode === "ios") && ((recentNeteaseQr && payload.login_channel !== "netease") || staleSimulator)) {
@@ -4429,7 +4464,7 @@ var _NETEASE_ALL = (function () {
                 state.lastQrSauth = null;
                 saveState(state);
             }
-            const needIosReset = Boolean(gameProfile.injectPlatformProp || useSimBridge);
+            const needIosReset = Boolean(gameProfile.inject_platform_prop || useSimBridge);
             if (needIosReset) {
                 context.sauthPlan = {
                     kind: "ios_reset",
@@ -4439,7 +4474,7 @@ var _NETEASE_ALL = (function () {
             }
             if (staleChannelFixed) {
                 const fixedBody = JSON.stringify(payload);
-                request.headers[signKeyName] = hmacSha256Hex(gameProfile.signKey, signPrefix + fixedBody + gasSuffix);
+                request.headers[signKeyName] = hmacSha256Hex(gameProfile.sign_key, signPrefix + fixedBody + gasSuffix);
                 updateContentLength(request.headers, fixedBody);
                 request.body = fixedBody;
             }
@@ -4474,7 +4509,7 @@ var _NETEASE_ALL = (function () {
                 }
             }
             const rewrittenBody = JSON.stringify(rewritten);
-            request.headers[signKeyName] = hmacSha256Hex(gameProfile.signKey, signPrefix + rewrittenBody + gasSuffix);
+            request.headers[signKeyName] = hmacSha256Hex(gameProfile.sign_key, signPrefix + rewrittenBody + gasSuffix);
             updateContentLength(request.headers, rewrittenBody);
             request.body = rewrittenBody;
 
@@ -4488,7 +4523,7 @@ var _NETEASE_ALL = (function () {
                 sessionToken: String(rewritten.sessionid || ""),
                 seedObj: seed,
                 seedJson: JSON.stringify(seed),
-                injectPlatformProp: Boolean(gameProfile.injectPlatformProp),
+                injectPlatformProp: Boolean(gameProfile.inject_platform_prop),
                 useSimulatorBridge: useSimBridge,
             };
             return request;
@@ -4523,7 +4558,7 @@ var _NETEASE_ALL = (function () {
             const chCfg = getChannelCfg(pathGameId, ch);
             let uid = String((sq && sq.sdkuid) || payload.sdkuid || "");
             let sess = String((sq && sq.sessionid) || payload.sessionid || "");
-            let ver = String((sq && sq.sdk_version) || (chCfg && chCfg.sdkVersion) || payload.sdk_version || "");
+            let ver = String((sq && sq.sdk_version) || (chCfg && chCfg.sdk_version) || payload.sdk_version || "");
             let diag = sq ? "qr_sauth_json" : "qr_scan_passthrough_ad";
             if (!sq && sess && sess.length >= 16) {
                 try {
@@ -4598,7 +4633,7 @@ var _NETEASE_ALL = (function () {
 
         const rawJson = JSON.stringify(rewritten);
         const rewrittenBody = session.escapeSlash ? rawJson.replace(/\//g, "\\/") : rawJson;
-        request.headers[signKeyName] = hmacSha256Hex(gameProfile.signKey, signPrefix + rewrittenBody + gasSuffix);
+        request.headers[signKeyName] = hmacSha256Hex(gameProfile.sign_key, signPrefix + rewrittenBody + gasSuffix);
         updateContentLength(request.headers, rewrittenBody);
         request.body = rewrittenBody;
 
@@ -4618,7 +4653,7 @@ var _NETEASE_ALL = (function () {
             uid: session.uid,
             sessionToken: session.session,
             strictUrlEncodeValues: Boolean(session.strictUrlEncodeValues),
-            injectPlatformProp: Boolean(gameProfile.injectPlatformProp),
+            injectPlatformProp: Boolean(gameProfile.inject_platform_prop),
             useSimulatorBridge: useSimBridge,
             diag: session.diag,
             seedObj,
@@ -5127,8 +5162,6 @@ function renderAll(st){
     curSelCh=(activeCh&&activeCh.id)||(firstLogged&&firstLogged.id)||(chModes[0]&&chModes[0].id)||"";
   }
   const selCh=chModes.find(m=>m.id===curSelCh)||chModes[0]||null;
-  let totalAccts=0;
-  for(const m of chModes)totalAccts+=(Array.isArray(m.accounts)?m.accounts.length:(m.loggedIn?1:0));
 
   let html='<div class="card">';
   html+='<div class="off-grid">'+offModes.map(m=>{
@@ -5144,7 +5177,7 @@ function renderAll(st){
 
   if(chModes.length){
     html+='<div class="card">';
-    html+='<div class="sec-h"><span class="sec-t">第三方渠道</span><span class="sec-m">'+(totalAccts?('已存 '+totalAccts+' 个账号'):'点击渠道登录')+'</span></div>';
+    html+='<div class="sec-h"><span class="sec-t">第三方安卓渠道</span></div>';
     html+='<div class="cgrid">'+chModes.map(m=>{
       const cnt=Array.isArray(m.accounts)?m.accounts.length:(m.loggedIn?1:0);
       const cls=(m.active?' active':'')+(selCh&&selCh.id===m.id?' sel':'');
