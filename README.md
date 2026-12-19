@@ -4,7 +4,7 @@
 > **本项目完全免费，禁止用于任何商业用途。**
 > **本项目为个人独立开源项目，与网易（NetEase）及各渠道平台官方均无任何关联。**
 
-在不越狱、不修改 IPA、不重签名客户端的前提下，通过 **Quantumult X**、**Shadowrocket** 或 **ProxyPin**（免费）规则，使 iOS 原版网易客户端切换登录**安卓官服**或**第三方安卓渠道服**（免登录官服账号），并通用开启网易 MPay 原生扫码登录。
+在不越狱、不修改 IPA、不重签名客户端的前提下，通过 **Quantumult X**、**Shadowrocket**、**Loon** 或 **ProxyPin**（免费）规则，使 iOS 原版网易客户端切换登录**安卓官服**或**第三方安卓渠道服**（免登录官服账号），并通用开启网易 MPay 原生扫码登录。
 
 ## 支持范围
 
@@ -45,6 +45,15 @@
      ```
 3. 首页 **「全局路由」** 建议设为 **直连**（首次拉取远程模块与脚本缓存后即可全程直连）。
 
+## Loon 配置
+
+1. 在 **配置 -> 证书管理** 中生成、安装并前往 iOS `设置 -> 通用 -> 关于本机 -> 证书信任设置` 信任 CA 证书，并开启 **MITM** 与 **脚本** 开关。
+2. 在 **配置 -> 插件 -> `+`** 中添加并启用以下插件链接：
+   - **GitHub**：
+     ```text
+     https://raw.githubusercontent.com/Naptila/netease-android/main/loon/netease-ios-all-channels.plugin
+     ```
+
 ## ProxyPin 配置（免费）
 
 1. 在 App Store 下载安装 **ProxyPin**（国区可免费下载）。
@@ -62,7 +71,7 @@
 
 ## 使用方法
 
-1. 开启（或重连）Quantumult X / Shadowrocket / ProxyPin。
+1. 开启（或重连）Quantumult X / Shadowrocket / Loon / ProxyPin。
 2. 用 **Safari** 打开控制面板，顶部选择游戏并切换模式或完成对应渠道登录：
    ```text
    https://mgbsdk.matrix.netease.com/netease-panel

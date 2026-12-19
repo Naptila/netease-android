@@ -1,0 +1,24 @@
+#!name=网易游戏 iOS 安卓官服与多渠道登录
+#!desc=不越狱使 iOS 原版网易客户端切换安卓官服与多渠道服，支持通用原生扫码登录（个人独立工具，与官方无关）
+#!homepage=https://github.com/Naptila/netease-android
+#!openUrl=https://mgbsdk.matrix.netease.com/netease-panel
+
+[Script]
+http-request ^https:\/\/mgbsdk\.matrix\.netease\.com\/netease-panel\/api\/uc\/ script-path=https://raw.githubusercontent.com/Naptila/netease-android/main/loon/netease-ios-all-channels.js?v=13, requires-body=true, timeout=20, tag=netease-panel-uc, enable=true
+http-request ^https:\/\/mgbsdk\.matrix\.netease\.com\/netease-panel(?:\/(?!api\/uc\/)[^?]*|(?=\?|$)) script-path=https://raw.githubusercontent.com/Naptila/netease-android/main/loon/netease-ios-all-channels.js?v=13, timeout=20, tag=netease-panel, enable=true
+http-request ^https:\/\/(?:mgbsdk\.matrix\.netease\.com|mgb-[a-z0-9_]+\.unisdk\.netease\.com)\/[a-z0-9_]+\/sdk\/uni_sauth script-path=https://raw.githubusercontent.com/Naptila/netease-android/main/loon/netease-ios-all-channels.js?v=13, requires-body=true, timeout=20, tag=netease-sauth-req, enable=true
+http-response ^https:\/\/(?:mgbsdk\.matrix\.netease\.com|mgb-[a-z0-9_]+\.unisdk\.netease\.com)\/[a-z0-9_]+\/sdk\/uni_sauth script-path=https://raw.githubusercontent.com/Naptila/netease-android/main/loon/netease-ios-all-channels.js?v=13, requires-body=true, timeout=20, tag=netease-sauth-resp, enable=true
+http-response ^https:\/\/service\.mkey\.163\.com\/mpay\/games\/[^\/]+\/(?:login_methods|config) script-path=https://raw.githubusercontent.com/Naptila/netease-android/main/loon/netease-ios-all-channels.js?v=13, requires-body=true, timeout=20, tag=netease-mpay-cfg, enable=true
+http-request ^https:\/\/service\.mkey\.163\.com\/mpay\/api\/qrcode\/create_login script-path=https://raw.githubusercontent.com/Naptila/netease-android/main/loon/netease-ios-all-channels.js?v=13, timeout=20, tag=netease-mpay-qr-create-req, enable=true
+http-response ^https:\/\/service\.mkey\.163\.com\/mpay\/api\/qrcode\/(?:create_login|query) script-path=https://raw.githubusercontent.com/Naptila/netease-android/main/loon/netease-ios-all-channels.js?v=13, requires-body=true, timeout=20, tag=netease-mpay-qr-resp, enable=true
+http-request ^https:\/\/service\.mkey\.163\.com\/mpay\/api\/users\/login\/qrcode\/exchange_token script-path=https://raw.githubusercontent.com/Naptila/netease-android/main/loon/netease-ios-all-channels.js?v=13, requires-body=true, timeout=20, tag=netease-mpay-exchange-req, enable=true
+http-response ^https:\/\/service\.mkey\.163\.com\/mpay\/api\/users\/login\/qrcode\/exchange_token script-path=https://raw.githubusercontent.com/Naptila/netease-android/main/loon/netease-ios-all-channels.js?v=13, requires-body=true, timeout=20, tag=netease-mpay-exchange-resp, enable=true
+http-request ^https:\/\/service\.mkey\.163\.com\/mpay\/api\/users\/(?!login\/qrcode\/exchange_token(?:[?]|$)) script-path=https://raw.githubusercontent.com/Naptila/netease-android/main/loon/netease-ios-all-channels.js?v=13, requires-body=true, timeout=20, tag=netease-mpay-users, enable=true
+http-response ^https:\/\/m\.4399api\.com\/openapi\/oauth-callback\.html script-path=https://raw.githubusercontent.com/Naptila/netease-android/main/loon/netease-ios-all-channels.js?v=13, requires-body=true, timeout=20, tag=netease-4399-cb, enable=true
+http-response ^https:\/\/joint\.vivo\.com\.cn\/game-subaccount-login script-path=https://raw.githubusercontent.com/Naptila/netease-android/main/loon/netease-ios-all-channels.js?v=13, requires-body=true, timeout=20, tag=netease-vivo-cb, enable=true
+http-request ^https:\/\/muc\.heytap\.com\/__oppo_bridge\/ script-path=https://raw.githubusercontent.com/Naptila/netease-android/main/loon/netease-ios-all-channels.js?v=13, requires-body=true, timeout=20, tag=netease-oppo-bridge, enable=true
+http-request ^https:\/\/(?:muc|safe|id|titan)\.heytap\.com\/(?!__oppo_bridge\/)(?!.*\.(?:js|css|png|jpg|jpeg|gif|webp|svg|ico|woff2?|ttf|eot|map|mp4|webm)(?:\?|$)) script-path=https://raw.githubusercontent.com/Naptila/netease-android/main/loon/netease-ios-all-channels.js?v=13, timeout=20, tag=netease-oppo-web-req, enable=true
+http-response ^https:\/\/(?:muc|safe|id|titan)\.heytap\.com\/(?!__oppo_bridge\/)(?!.*\.(?:js|css|png|jpg|jpeg|gif|webp|svg|ico|woff2?|ttf|eot|map|mp4|webm)(?:\?|$)) script-path=https://raw.githubusercontent.com/Naptila/netease-android/main/loon/netease-ios-all-channels.js?v=13, requires-body=true, timeout=20, tag=netease-oppo-web-resp, enable=true
+
+[MITM]
+hostname = mgbsdk.matrix.netease.com, mgb-g37.unisdk.netease.com, service.mkey.163.com, m.4399api.com, joint.vivo.com.cn, muc.heytap.com, safe.heytap.com, id.heytap.com, titan.heytap.com
