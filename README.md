@@ -48,10 +48,14 @@
 ## Loon 配置
 
 1. 在 **配置 -> 证书管理** 中生成、安装并前往 iOS `设置 -> 通用 -> 关于本机 -> 证书信任设置` 信任 CA 证书，并开启 **MITM** 与 **脚本** 开关。
-2. 在 **配置 -> 插件 -> `+`** 中添加并启用以下插件链接：
+2. 在 **配置 -> 插件 -> `+`** 中添加并启用以下任一插件链接：
    - **GitHub**：
      ```text
      https://raw.githubusercontent.com/Naptila/netease-android/main/loon/netease-ios-all-channels.plugin
+     ```
+   - **国内镜像**：
+     ```text
+     https://dl.naptila.cc/netease/loon/netease-ios-all-channels.plugin
      ```
 
 ## ProxyPin 配置（免费）
