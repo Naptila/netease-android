@@ -283,6 +283,11 @@ var _NETEASE_ALL = (function () {
             name: "阴阳师",
             signKey: "67NZ2Sw4p_QHNoSi1XTm7fJSb0-fpQVf",
             useSimulatorBridge: true,
+            qrCreateParams: {
+                cv: "a5.21.0",
+                app_channel: "netease.mumumnqmacos_cps_dev",
+                qrcode_channel_type: "3",
+            },
             channels: {
                 "4399com": {
                     gameKey: "114816",
@@ -4070,8 +4075,15 @@ var _NETEASE_ALL = (function () {
 
     function handleMpayCreateLoginRequest(request) {
         if (!isPlainObject(request.queries)) request.queries = {};
-        if (String(request.queries.cv || "") !== MPAY_QR_CV) {
-            request.queries.cv = MPAY_QR_CV;
+        const url = getReqUrl(request);
+        const rawGameId = String(request.queries.jf_game_id || request.queries.game_id || getUrlQueryParam(url, "jf_game_id") || getUrlQueryParam(url, "game_id") || "");
+        const sid = shortMpayGameId(rawGameId);
+        const game = getGame(sid);
+        const overrides = (game && isPlainObject(game.qrCreateParams)) ? game.qrCreateParams : { cv: MPAY_QR_CV };
+        for (const k of Object.keys(overrides)) {
+            if (String(request.queries[k] || "") !== String(overrides[k])) {
+                request.queries[k] = String(overrides[k]);
+            }
         }
         return request;
     }

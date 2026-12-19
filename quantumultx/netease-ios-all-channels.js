@@ -290,6 +290,11 @@
             name: "阴阳师",
             signKey: "67NZ2Sw4p_QHNoSi1XTm7fJSb0-fpQVf",
             useSimulatorBridge: true,
+            qrCreateParams: {
+                cv: "a5.21.0",
+                app_channel: "netease.mumumnqmacos_cps_dev",
+                qrcode_channel_type: "3",
+            },
             channels: {
                 "4399com": {
                     gameKey: "114816",
@@ -4243,10 +4248,15 @@
         const url = String($request.url || "");
         const rawGameId = getUrlQueryParam(url, "jf_game_id") || getUrlQueryParam(url, "game_id");
         const sid = shortMpayGameId(rawGameId);
-        const newUrl = replaceUrlQueryParam(url, "cv", MPAY_QR_CV);
+        const game = getGame(sid);
+        const overrides = (game && isPlainObject(game.qrCreateParams)) ? game.qrCreateParams : { cv: MPAY_QR_CV };
+        let newUrl = url;
+        for (const k of Object.keys(overrides)) {
+            newUrl = replaceUrlQueryParam(newUrl, k, overrides[k]);
+        }
         const up = await fetchDirect(newUrl, $request.method || "GET", $request.headers, $request.body);
         let outBody = up.body;
-        let diag = "http=" + up.statusCode + " game=" + (sid || "?") + " cv=" + MPAY_QR_CV;
+        let diag = "http=" + up.statusCode + " game=" + (sid || "?") + " cv=" + String(overrides.cv || MPAY_QR_CV);
 
         const state = loadState();
         if (Number(up.statusCode) === 200 && typeof up.body === "string") {
