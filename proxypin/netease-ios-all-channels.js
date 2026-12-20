@@ -1443,7 +1443,7 @@ var _NETEASE_ALL = (function () {
             uid: cred.uid,
             session: cred.state,
             escapeSlash: true,
-            extraReq: { is_unisdk_guest: 0, get_access_token: "1" },
+            extraReq: { is_unisdk_guest: 0, get_access_token: "1", realname: JSON.stringify({ realname_type: 0, age: 22 }) },
             extraSeed: { realname: JSON.stringify({ realname_type: 0, age: 22 }) },
             diag,
         };
@@ -1561,7 +1561,7 @@ var _NETEASE_ALL = (function () {
             uid: cred.uid,
             session: cred.accessKey,
             escapeSlash: true,
-            extraReq: { is_unisdk_guest: 0, get_access_token: "1" },
+            extraReq: { is_unisdk_guest: 0, get_access_token: "1", realname: JSON.stringify({ realname_type: 0, age: 22 }) },
             extraSeed: { realname: JSON.stringify({ realname_type: 0, age: 22 }) },
             diag,
         };
@@ -3189,6 +3189,7 @@ var _NETEASE_ALL = (function () {
                 is_unisdk_guest: 0,
                 get_access_token: "1",
                 extra_data: extraDataStr,
+                realname: JSON.stringify({ realname_type: 0, age: 22 }),
             },
             extraSeed: {
                 extra_data: extraDataStr,
@@ -3619,6 +3620,7 @@ var _NETEASE_ALL = (function () {
                 is_unisdk_guest: 0,
                 get_access_token: "1",
                 extra_data: extraDataStr,
+                realname: JSON.stringify({ realname_type: 0, age: 22 }),
             },
             extraSeed: {
                 extra_data: extraDataStr,
@@ -4133,7 +4135,7 @@ var _NETEASE_ALL = (function () {
             uid: String(cred.accountId),
             session: String(cred.sid),
             escapeSlash: true,
-            extraReq: { is_unisdk_guest: 0, get_access_token: "1" },
+            extraReq: { is_unisdk_guest: 0, get_access_token: "1", realname: JSON.stringify({ realname_type: 0, age: 22 }) },
             extraSeed: { realname: JSON.stringify({ realname_type: 0, age: 22 }) },
             diag,
         };
