@@ -385,6 +385,7 @@
                     cp_id: "900086000000106632",
                     package_name: "com.netease.pes.huawei",
                     sdk_version: "6.13.0.300",
+                    openid_auth: true,
                 },
                 honor_sdk: {
                     app_id: "104451084",
@@ -1692,9 +1693,9 @@
         return { status: "ok", nick };
     }
 
-    async function ensureHuaweiGameToken(cfg, cred, dev) {
+    async function ensureHuaweiGameToken(cfg, cred, dev, needOpenId) {
         const now = Math.floor(Date.now() / 1000);
-        if (cred.accessToken && cred.expiredTime && now < cred.expiredTime - 60) {
+        if (cred.accessToken && cred.expiredTime && now < cred.expiredTime - 60 && (!needOpenId || cred.openId)) {
             return cred.accessToken;
         }
         const st = cred.serviceToken;
@@ -1721,6 +1722,7 @@
         const data = JSON.parse(resp.body || "{}");
         if (!data.access_token || data.error) return "";
         cred.accessToken = String(data.access_token);
+        if (data.open_id) cred.openId = String(data.open_id);
         cred.expiredTime = now + Number(data.expire_in || data.expires_in || 3600);
         return cred.accessToken;
     }
@@ -1733,6 +1735,45 @@
         if (!cfg || !c || !c.serviceToken) return null;
         const dev = ensureHuaweiDevice(state, gid);
         const cred = Object.assign({}, c);
+
+        if (cfg.openid_auth) {
+            const at = await ensureHuaweiGameToken(cfg, cred, dev, true);
+            saveChannelCred(gs, "huawei", cred);
+            saveState(state);
+            if (!at || !cred.openId) return null;
+            const extraData = JSON.stringify({
+                playerLevel: "0",
+                sdk_info: {
+                    openid: String(cred.openId),
+                    accessToken: String(at),
+                    transtition_version: 2,
+                },
+            });
+            return {
+                channel: "huawei",
+                sdkVersion: cfg.sdk_version,
+                uid: String(cred.openId),
+                session: String(at),
+                escapeSlash: false,
+                strictUrlEncodeValues: true,
+                extraReq: {
+                    is_unisdk_guest: 0,
+                    anonymous: "",
+                    get_access_token: "1",
+                    extra_data: extraData,
+                    timestamp: "",
+                    realname: JSON.stringify({ realname_type: 0, duration: 0 }),
+                },
+                extraSeed: {
+                    anonymous: "",
+                    get_access_token: "1",
+                    extra_data: extraData,
+                    timestamp: "",
+                    realname: JSON.stringify({ realname_type: 0, duration: 0 }),
+                },
+                diag: "hw_openid_ok",
+            };
+        }
 
         let authData = null;
         for (let attempt = 0; attempt < 2; attempt++) {
