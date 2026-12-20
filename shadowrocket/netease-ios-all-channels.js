@@ -41,6 +41,7 @@
     const STATE_KEY = "netease_ios_all_channels";
     const SAUTH_PLAN_PREFIX = "netease_ios_all_channels_plan_";
     const SAUTH_PLAN_TTL_MS = 30000;
+    const OPPO_BRIDGE_SLOT_KEY = "netease_ios_all_channels_oppo_bridge";
     const PANEL_PATH = "/netease-panel";
     const PANEL_BASE = "https://mgbsdk.matrix.netease.com" + PANEL_PATH;
     const DEFAULT_GAME_ID = "ma75";
@@ -1261,6 +1262,19 @@
             status: 200,
             headers: {
                 "Content-Type": "text/html; charset=utf-8",
+                "Cache-Control": "no-store",
+                "Content-Length": String(utf8ToBytes(bodyStr).length),
+            },
+            body: bodyStr,
+        });
+    }
+
+    function jsonResponseReply(statusCode, obj) {
+        const bodyStr = JSON.stringify(obj);
+        doneOnce({
+            status: Number(statusCode) || 200,
+            headers: {
+                "Content-Type": "application/json; charset=utf-8",
                 "Cache-Control": "no-store",
                 "Content-Length": String(utf8ToBytes(bodyStr).length),
             },
@@ -2945,24 +2959,51 @@
 
     // ── Channel 5b: OPPO Handlers (Shadowrocket) ──────────────
 
-    async function handleOppoBridgeRequest(subPath) {
+    function handleOppoBridgeRequest(subPath) {
+        const rawBody = typeof $request.body === "string" ? $request.body : "";
+        writeTransientSlot(OPPO_BRIDGE_SLOT_KEY, {
+            subPath: String(subPath || ""),
+            body: rawBody,
+            ts: Date.now(),
+        });
+        const reqHdrs = Object.assign({}, $request.headers || {});
+        for (const k of Object.keys(reqHdrs)) {
+            if (/^(?:content-length|content-type)$/i.test(k)) delete reqHdrs[k];
+        }
+        reqHdrs["Content-Type"] = "application/json; charset=utf-8";
+        reqHdrs["Content-Length"] = "2";
+        return doneOnce({ headers: reqHdrs, body: "{}" });
+    }
+
+    async function handleOppoBridgeResponse(subPath) {
         const state = loadState();
         const gid = resolveGameId((isPlainObject(state.pendingOppoWeb) && state.pendingOppoWeb.gameId) || state.redirectGame || state.panelGame);
+        let rawBody = "";
+        const slotRaw = consumeTransientSlot(OPPO_BRIDGE_SLOT_KEY);
+        if (slotRaw) {
+            try {
+                const slot = JSON.parse(slotRaw);
+                if (isPlainObject(slot) && Date.now() - Number(slot.ts || 0) < 60000 && typeof slot.body === "string") {
+                    rawBody = slot.body;
+                }
+            } catch (_) {}
+        }
+        if (!rawBody && typeof $request.body === "string") rawBody = $request.body;
         let body = {};
-        try { body = JSON.parse($request.body || "{}"); } catch (_) {}
+        try { body = JSON.parse(rawBody || "{}"); } catch (_) {}
         try {
             if (subPath === "/auth_verify") {
                 const dev = ensureOppoDevice(state, gid, "");
                 const verifyUrl = await oppoBuildVerifyUrl(dev, body);
-                return jsonReply(200, { ok: true, verifyUrl });
+                return jsonResponseReply(200, { ok: true, verifyUrl });
             }
             if (subPath === "/complete") {
                 const res = await completeOppoWebLogin(state, gid, body.loginResp || body);
-                return jsonReply(200, res);
+                return jsonResponseReply(200, res);
             }
-            return jsonReply(404, { ok: false, error: "not_found" });
+            return jsonResponseReply(404, { ok: false, error: "not_found" });
         } catch (err) {
-            return jsonReply(200, { ok: false, error: formatErr(err) });
+            return jsonResponseReply(200, { ok: false, error: formatErr(err) });
         }
     }
 
@@ -2972,8 +3013,9 @@
             return doneOnce({});
         }
         const reqHdrs = Object.assign({}, $request.headers || {});
-        const uaKey = findHeaderKey(reqHdrs, "User-Agent");
-        if (uaKey) delete reqHdrs[uaKey];
+        for (const k of Object.keys(reqHdrs)) {
+            if (/^(?:user-agent|if-none-match|if-modified-since)$/i.test(k)) delete reqHdrs[k];
+        }
         reqHdrs["User-Agent"] = CHANNEL_COMMON.oppo.webviewUa;
         return doneOnce({ headers: reqHdrs });
     }
@@ -5914,7 +5956,10 @@ refresh();
         const vivoMatch = VIVO_CB_RE.exec(url);
         if (vivoMatch) return handleVivoCallbackResponse(vivoMatch[1] || "");
 
-        if (OPPO_WEB_RE.test(url) && !OPPO_BRIDGE_RE.test(url)) return handleOppoWebResponse(url);
+        const oppoBridgeMatch = OPPO_BRIDGE_RE.exec(url);
+        if (oppoBridgeMatch) return handleOppoBridgeResponse(oppoBridgeMatch[1] || "");
+
+        if (OPPO_WEB_RE.test(url)) return handleOppoWebResponse(url);
 
         const mpayLmMatch = MPAY_LOGIN_METHODS_RE.exec(url);
         if (mpayLmMatch) return handleMpayLoginMethodsResponse(mpayLmMatch[1] || "");
