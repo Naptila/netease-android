@@ -15,7 +15,7 @@
  *        7. nearme_vivo   - VIVO 渠道服 (Safari 登录捕获 Cookie + 小号选择)
  *        8. oppo          - OPPO 渠道服 (Safari 登录 OPPO 欢太账号 + 小号选择)
  *        9. myapp         - 应用宝（微信）渠道服 (微信扫码 + refresh_token 续期)
- *       10. myapp_qq      - 应用宝（QQ）渠道服 (Safari 网页 / 本机 QQ 授权)
+ *       10. myapp_qq      - 应用宝（QQ）渠道服 (QQ 扫码/一键授权)
  *       11. uc_platform   - 九游渠道服 (控制台短信验证码登录 + refreshLogin 自动续期 + 多账号选择)
  *   B. Zero-Official-Account QR Auto-Bridge:
  *      - Active automatically for any game whose current mode is a logged-in third-party channel;
@@ -406,7 +406,7 @@ var _NETEASE_ALL = (function () {
         { id: "nearme_vivo", name: "VIVO 渠道服", shortName: "VIVO", desc: "Safari 登录 VIVO 账号 + 支持切换小号", auth: "redirect" },
         { id: "oppo", name: "OPPO 渠道服", shortName: "OPPO", desc: "Safari 登录 OPPO 欢太账号 + 支持切换小号", auth: "redirect" },
         { id: "myapp", name: "应用宝（微信）", shortName: "微信", desc: "微信扫码授权", auth: "qr_img" },
-        { id: "myapp_qq", name: "应用宝（QQ）", shortName: "QQ", desc: "Safari 网页 / 本机 QQ 授权", auth: "redirect" },
+        { id: "myapp_qq", name: "应用宝（QQ）", shortName: "QQ", desc: "QQ 扫码或本机 QQ 授权", auth: "qr_web" },
         { id: "uc_platform", name: "九游渠道服", shortName: "九游", desc: "手机号短信验证码登录", auth: "sms" },
     ];
 
@@ -422,7 +422,6 @@ var _NETEASE_ALL = (function () {
     const OPPO_BRIDGE_RE = /^https:\/\/muc\.heytap\.com\/__oppo_bridge(\/[^?#]*)(?:\?([^#]*))?$/i;
     const OPPO_WEB_RE = /^https:\/\/(?:muc|safe|id|titan)\.heytap\.com(\/[^?#]*)(?:\?([^#]*))?$/i;
     const OPPO_STATIC_RE = /\.(?:js|css|png|jpg|jpeg|gif|webp|svg|ico|woff2?|ttf|eot|map|json|mp4|webm)(?:\?|$)/i;
-    const QQ_OAUTH_CB_RE = /^https:\/\/(?:(?:ssl\.)?ptlogin2(?:\.graph)?\.qq\.com\/(?:check_sig|ptqrlogin|jump)|openmobile\.qq\.com\/oauth2\.0\/m_authorize|graph\.qq\.com\/oauth2\.0\/authorize)(?:\?[^#]*)?$/i;
     const MPAY_LOGIN_METHODS_RE = /^https:\/\/service\.mkey\.163\.com\/mpay\/games\/([^/?#]+)\/login_methods(?:\?[^#]*)?$/;
     const MPAY_CONFIG_RE = /^https:\/\/service\.mkey\.163\.com\/mpay\/games\/([^/?#]+)\/config(?:\?[^#]*)?$/;
     const MPAY_CREATE_LOGIN_RE = /^https:\/\/service\.mkey\.163\.com\/mpay\/api\/qrcode\/create_login(?:\?[^#]*)?$/;
@@ -3201,6 +3200,47 @@ var _NETEASE_ALL = (function () {
 
     // ── Channel 6b: MyApp (QQ) ────────────────────────────────
 
+    function qqHash33(str) {
+        let e = 0;
+        const s = String(str || "");
+        for (let i = 0; i < s.length; i++) {
+            e = (e + (e << 5) + s.charCodeAt(i)) | 0;
+        }
+        return e & 0x7fffffff;
+    }
+
+    function qqGtk(skey) {
+        let h = 5381;
+        const s = String(skey || "");
+        for (let i = 0; i < s.length; i++) {
+            h += (h << 5) + s.charCodeAt(i);
+            h = h & 0x7fffffff;
+        }
+        return h & 0x7fffffff;
+    }
+
+    function qqMergeCookies(jar, headers) {
+        const out = Object.assign({}, jar || {});
+        if (!headers) return out;
+        for (const k of Object.keys(headers)) {
+            if (k.toLowerCase() !== "set-cookie") continue;
+            const raw = headers[k];
+            const rawArr = Array.isArray(raw) ? raw : [String(raw)];
+            for (const entry of rawArr) {
+                const items = String(entry).split(/,\s*(?=[^;,=\s]+=)/);
+                for (const item of items) {
+                    const first = String(item).split(";")[0].trim();
+                    const idx = first.indexOf("=");
+                    if (idx <= 0) continue;
+                    const name = first.slice(0, idx).trim();
+                    const val = first.slice(idx + 1).trim();
+                    if (name && val) out[name] = val;
+                }
+            }
+        }
+        return out;
+    }
+
     function decodeJsEscapes(str) {
         return String(str || "")
             .replace(/\\x([0-9a-fA-F]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16)))
@@ -3208,47 +3248,105 @@ var _NETEASE_ALL = (function () {
             .replace(/\\\//g, "/");
     }
 
+    function parsePtuiCb(text) {
+        const m = /ptuiCB\s*\(([\s\S]*?)\)\s*;?/.exec(String(text || ""));
+        if (!m) return null;
+        const args = [];
+        const re = /'((?:\\.|[^'\\])*)'|"((?:\\.|[^"\\])*)"/g;
+        let hit;
+        while ((hit = re.exec(m[1])) !== null) {
+            args.push(decodeJsEscapes(hit[1] !== undefined ? hit[1] : hit[2]));
+        }
+        return args;
+    }
+
+    function resolveRelativeUrl(baseUrl, loc) {
+        const target = String(loc || "").trim();
+        if (!target) return "";
+        if (/^[a-z][a-z0-9+.-]*:/i.test(target)) return target;
+        const m = /^(https?:\/\/[^/?#]+)/i.exec(String(baseUrl || ""));
+        if (!m) return target;
+        if (target.startsWith("//")) return (m[1].startsWith("https:") ? "https:" : "http:") + target;
+        if (target.startsWith("/")) return m[1] + target;
+        const dir = String(baseUrl || "").split(/[?#]/)[0].replace(/[^/]*$/, "");
+        return dir + target;
+    }
+
     function extractQqOAuthResult(text) {
         const s = decodeJsEscapes(String(text || "")).replace(/&amp;/g, "&");
-        const codeMatch = /(?:auth|https?):\/\/[^\s"'<>]*tauth\.qq\.com[^\s"'<>]*[?&]code=[^\s"'<>]+/i.exec(s);
-        if (codeMatch) {
-            const url = codeMatch[0];
-            const qIdx = url.indexOf("?");
-            const q = parseQuery(qIdx >= 0 ? url.slice(qIdx + 1).split("#")[0] : "");
-            if (q.code) {
-                return {
-                    flow: "code",
-                    code: String(q.code),
-                    pf: String(q.pf || ""),
-                    pfkey: String(q.pfkey || ""),
-                };
-            }
+        const candidates = [s];
+        const u1Match = /[?&]u1=([^&"'\s<>]+)/i.exec(s);
+        if (u1Match && u1Match[1]) {
+            try { candidates.push(decodeURIComponent(u1Match[1])); } catch (_) {}
         }
-        const impMatch = /https?:\/\/imgcache\.qq\.com\/open\/connect\/widget\/mobile\/login\/proxy\.htm#[^\s"'<>]+/i.exec(s);
-        if (impMatch) {
-            const url = impMatch[0];
-            const hIdx = url.indexOf("#");
-            const frag = parseQuery(hIdx >= 0 ? url.slice(hIdx + 1) : "");
-            if (frag.access_token && frag.openid) {
-                return {
-                    flow: "implicit",
-                    accessToken: String(frag.access_token),
-                    openid: String(frag.openid),
-                    payToken: String(frag.pay_token || ""),
-                    expiresIn: Number(frag.expires_in || 7200) || 7200,
-                };
+        for (const cand of candidates) {
+            const codeMatch = /(?:auth:?|https?:)\/\/[^\s"'<>]*tauth\.qq\.com[^\s"'<>]*[?&]code=[^\s"'<>]+/i.exec(cand);
+            if (codeMatch) {
+                const u = codeMatch[0];
+                const qIdx = u.indexOf("?");
+                const q = parseQuery(qIdx >= 0 ? u.slice(qIdx + 1).split("#")[0] : "");
+                if (q.code) {
+                    return {
+                        flow: "code",
+                        code: String(q.code),
+                        pf: String(q.pf || ""),
+                        pfkey: String(q.pfkey || ""),
+                    };
+                }
+            }
+            const impMatch = /https?:\/\/imgcache\.qq\.com\/open\/connect\/widget\/mobile\/login\/proxy\.htm#[^\s"'<>]+/i.exec(cand);
+            if (impMatch) {
+                const u = impMatch[0];
+                const hIdx = u.indexOf("#");
+                const frag = parseQuery(hIdx >= 0 ? u.slice(hIdx + 1) : "");
+                if (frag.access_token && frag.openid) {
+                    return {
+                        flow: "implicit",
+                        accessToken: String(frag.access_token),
+                        openid: String(frag.openid),
+                        payToken: String(frag.pay_token || ""),
+                        expiresIn: Number(frag.expires_in || 7200) || 7200,
+                    };
+                }
             }
         }
         return null;
     }
 
+    async function authorizeQqCodeViaCookies(cfg, jar) {
+        const skey = (jar && (jar.p_skey || jar.skey)) || "";
+        if (!skey) return null;
+        const postResp = await fetchDirect("https://graph.qq.com/oauth2.0/authorize", "POST", {
+            "User-Agent": CHANNEL_COMMON.myapp.qqUa,
+            "Content-Type": "application/x-www-form-urlencoded",
+            Referer: "https://openmobile.qq.com/",
+            Cookie: serializeCookies(jar),
+        }, encodeForm({
+            response_type: "code",
+            client_id: cfg.offer_id,
+            redirect_uri: "auth://tauth.qq.com/",
+            scope: "all",
+            state: "",
+            switch: "",
+            from_ptlogin: "1",
+            src: "1",
+            update_auth: "1",
+            g_tk: String(qqGtk(skey)),
+            auth_time: String(Date.now()),
+            ui: randomUuid(),
+        }));
+        const fLoc = getHeader(postResp.headers, "Location");
+        return extractQqOAuthResult(fLoc || "") || extractQqOAuthResult(postResp.body || "");
+    }
+
     async function exchangeMyAppQqCode(cfg, code, pf, pfkey) {
         const timestamp = String(Math.floor(Date.now() / 1000));
         const body = JSON.stringify({ appID: String(cfg.offer_id), loginCode: String(code) });
-        const signStr = "POST\n/cmd/QQCodeLogin\njson\nysdk\n" + timestamp + "\n" + body;
+        const contentType = "application/json; charset=utf-8";
+        const signStr = "POST\n/cmd/QQCodeLogin\n" + contentType + "\nysdk\n" + timestamp + "\n" + body;
         const digest = hmacSha256Base64(CHANNEL_COMMON.myapp.qqCodeKey, signStr);
         const resp = await fetchDirect("https://ysdk.qq.com/cmd/QQCodeLogin?", "POST", {
-            "Content-Type": "json",
+            "Content-Type": contentType,
             "Auth-Secret-ID": "ysdk",
             "Auth-Secret-Digest": digest,
             "Auth-Request-Time": timestamp,
@@ -3311,94 +3409,184 @@ var _NETEASE_ALL = (function () {
         };
     }
 
-    function startMyAppQqLogin(state, gameId, response) {
+    async function startMyAppQqQr(state, gameId) {
         const gid = resolveGameId(gameId);
         const cfg = getChannelCfg(gid, "myapp_qq");
-        if (!cfg) {
-            return setHtmlResponse(response, 200, "<h3>当前游戏未配置应用宝 QQ 渠道</h3><p><a href='" + PANEL_PATH + "?game=" + encodeURIComponent(gid) + "'>返回控制面板</a></p>");
-        }
-        state.panelGame = gid;
-        state.redirectGame = gid;
-        state.pendingQqOAuth = { gameId: gid, createdAt: Date.now() };
-        saveState(state);
-        const loginUrl =
+        if (!cfg) return { ok: false, error: "当前游戏未配置应用宝 QQ 渠道" };
+        const gs = getGameState(state, gid);
+        const ua = CHANNEL_COMMON.myapp.qqUa;
+        const mAuthUrl =
             "https://openmobile.qq.com/oauth2.0/m_authorize?client_id=" + quoteStrict(cfg.offer_id) +
             "&scope=all&redirect_uri=auth://tauth.qq.com/&style=qr&response_type=code";
-        return setRedirectResponse(response, loginUrl);
+
+        const r1 = await fetchDirect(mAuthUrl, "GET", { "User-Agent": ua });
+        let cookies = qqMergeCookies({}, r1.headers);
+        let xloginUrl = "";
+        const loc1 = getHeader(r1.headers, "Location");
+        if (loc1 && loc1.indexOf("xlogin") !== -1) {
+            xloginUrl = resolveRelativeUrl(mAuthUrl, loc1);
+        } else {
+            const mSrc = /var\s+src\s*=\s*["']([^"']+)["']/.exec(String(r1.body || ""));
+            if (mSrc && mSrc[1]) xloginUrl = decodeJsEscapes(mSrc[1]);
+        }
+        if (!xloginUrl || xloginUrl.indexOf("?") === -1) {
+            return { ok: false, error: "QQ 授权页初始化失败" };
+        }
+        const xloginQs = xloginUrl.slice(xloginUrl.indexOf("?") + 1);
+
+        const r2 = await fetchDirect(xloginUrl, "GET", {
+            "User-Agent": ua,
+            Referer: mAuthUrl,
+            Cookie: serializeCookies(cookies),
+        });
+        cookies = qqMergeCookies(cookies, r2.headers);
+        const verMatch = /ptui_version\s*=\s*encodeURIComponent\(["']([^"']+)["']\)/.exec(String(r2.body || ""));
+        const jsVer = verMatch ? verMatch[1] : "";
+
+        const qrShowUrl =
+            "https://ssl.ptlogin2.qq.com/ptqrshow?s=8&e=0&appid=716027609&type=1&t=" + Math.random() +
+            "&u1=http%3A%2F%2Fconnect.qq.com&daid=381&pt_3rd_aid=" + quoteStrict(cfg.offer_id);
+        const r3 = await fetchDirect(qrShowUrl, "GET", {
+            "User-Agent": ua,
+            Referer: xloginUrl,
+            Cookie: serializeCookies(cookies),
+        });
+        cookies = qqMergeCookies(cookies, r3.headers);
+
+        const cbMatch = /ptui_qrcode_CB\s*\(\s*(\{[\s\S]*?\})\s*\)/.exec(String(r3.body || ""));
+        let qrJson = {};
+        try { qrJson = cbMatch ? JSON.parse(cbMatch[1]) : {}; } catch (_) {}
+        const qrUrl = String(qrJson.qrcode || "");
+        if (!qrUrl || !cookies.qrsig) {
+            return { ok: false, error: "获取 QQ 二维码失败" };
+        }
+
+        gs.pendingQr.myapp_qq = {
+            qrsig: cookies.qrsig,
+            cookies,
+            xloginUrl,
+            xloginQs,
+            mAuthUrl,
+            jsVer,
+            createdAt: Date.now(),
+        };
+        saveState(state);
+        return {
+            ok: true,
+            kind: "text",
+            qrText: qrUrl,
+            webUrl: "wtloginmqq3://ptlogin/qlogin?qrcode=" + quoteStrict(qrUrl),
+            webLabel: "本机 QQ 一键授权",
+            tip: "用另一台设备的 QQ 扫码，或点击下方「本机 QQ 一键授权」；在 QQ 内确认后若提示二维码过期属正常现象，直接切回本页即可",
+        };
     }
 
-    async function handleMyAppQqOAuthResponse(url, response) {
-        const state = await loadState();
-        const pq = state.pendingQqOAuth;
-        if (!isPlainObject(pq) || Date.now() - Number(pq.createdAt || 0) > 300000) {
-            return response;
-        }
-        const loc = getHeader(response.headers, "Location");
-        const rawBody = typeof response.body === "string" ? response.body : "";
-        const oauthRes = extractQqOAuthResult(loc) || extractQqOAuthResult(rawBody);
-        if (!oauthRes) return response;
-
-        const gid = resolveGameId(pq.gameId || state.redirectGame || state.panelGame);
+    async function pollMyAppQqQr(state, gameId) {
+        const gid = resolveGameId(gameId);
         const game = getGame(gid);
         const cfg = getChannelCfg(gid, "myapp_qq");
-        if (!cfg) return response;
-
-        try {
-            const tokenInfo = oauthRes.flow === "code"
-                ? await exchangeMyAppQqCode(cfg, oauthRes.code, oauthRes.pf, oauthRes.pfkey)
-                : await verifyMyAppQqImplicit(cfg, oauthRes);
-
-            let nick = tokenInfo.openid.slice(0, 10);
-            try {
-                const uResp = await fetchDirect(
-                    "https://graph.qq.com/user/get_user_info?access_token=" + quoteStrict(tokenInfo.atk) +
-                    "&oauth_consumer_key=" + quoteStrict(cfg.offer_id) +
-                    "&openid=" + quoteStrict(tokenInfo.openid),
-                    "GET", {}
-                );
-                const uJson = JSON.parse(uResp.body || "{}");
-                if (uJson.nickname) nick = String(uJson.nickname);
-            } catch (_) {}
-
-            const gs = getGameState(state, gid);
-            saveChannelCred(gs, "myapp_qq", {
-                openid: tokenInfo.openid,
-                atk: tokenInfo.atk,
-                rtk: tokenInfo.rtk,
-                atkExpire: tokenInfo.atkExpire,
-                issuedAt: Math.floor(Date.now() / 1000),
-                pf: tokenInfo.pf,
-                pfKey: tokenInfo.pfKey,
-                nick,
-                updatedAt: Date.now(),
-            });
-            gs.activeMode = "myapp_qq";
-            state.panelGame = gid;
-            state.pendingQqOAuth = null;
-            saveState(state);
-            notify((game ? game.name : gid) + " 应用宝(QQ) 登录成功", nick, "已切换当前模式为应用宝(QQ)");
-
-            const panelTarget = PANEL_BASE + "?game=" + encodeURIComponent(gid) + "&msg=myapp_qq_ok";
-            if (/ptqrlogin/i.test(url) && rawBody.indexOf("ptuiCB(") !== -1) {
-                const jsBody = "ptuiCB('0','0','" + panelTarget + "','0','登录成功！','')";
-                response.statusCode = 200;
-                response.headers = {
-                    "Content-Type": "application/javascript; charset=utf-8",
-                    "Content-Length": String(utf8ToBytes(jsBody).length),
-                    "Cache-Control": "no-store",
-                };
-                response.body = jsBody;
-                return response;
-            }
-            return setRedirectResponse(response, panelTarget);
-        } catch (err) {
-            return setHtmlResponse(
-                response,
-                200,
-                "<h3>应用宝(QQ) 登录失败</h3><p>" + escapeXml(formatErr(err)) +
-                "</p><p><a href='" + PANEL_BASE + "?game=" + encodeURIComponent(gid) + "'>返回控制面板</a></p>"
-            );
+        const gs = getGameState(state, gid);
+        const p = gs.pendingQr.myapp_qq;
+        if (p && p.done && Date.now() - Number(p.completedAt || 0) < 60000) {
+            return { status: "ok", nick: String(p.nick || "") };
         }
+        if (!cfg || !p || !p.qrsig || !p.xloginQs) return { status: "expired", msg: "请先生成二维码" };
+
+        const ua = CHANNEL_COMMON.myapp.qqUa;
+        const openLoginData = p.xloginQs + "&pt_flex=1";
+        const pollUrl =
+            "https://ssl.ptlogin2.qq.com/ptqrlogin?u1=http%3A%2F%2Fconnect.qq.com" +
+            "&from_ui=1&type=1&ptlang=2052" +
+            "&ptqrtoken=" + qqHash33(p.qrsig) +
+            "&daid=381&aid=716027609" +
+            "&pt_3rd_aid=" + quoteStrict(cfg.offer_id) +
+            "&pt_openlogin_data=" + quoteStrict(openLoginData) +
+            "&device=2&ptopt=1&pt_uistyle=35" +
+            (p.jsVer ? "&jsver=" + quoteStrict(p.jsVer) : "") +
+            "&r=" + Math.random();
+
+        const resp = await fetchDirect(pollUrl, "GET", {
+            "User-Agent": ua,
+            Referer: p.xloginUrl || "https://xui.ptlogin2.qq.com/",
+            Cookie: serializeCookies(p.cookies),
+        });
+        let cookies = qqMergeCookies(p.cookies, resp.headers);
+        const cb = parsePtuiCb(resp.body);
+        if (!cb || cb.length === 0) return { status: "pending" };
+
+        const code = String(cb[0] || "");
+        if (code === "66") return { status: "pending", code };
+        if (code === "67") return { status: "scanned", code };
+        if (code === "65" || code === "68") {
+            delete gs.pendingQr.myapp_qq;
+            saveState(state);
+            return { status: "expired", msg: cb[4] || "二维码已失效，请重新获取" };
+        }
+        if (code !== "0") {
+            return { status: "error", msg: cb[4] || ("QQ 扫码失败 code=" + code) };
+        }
+
+        const sigUrl = String(cb[2] || "");
+        const cbNick = String(cb[5] || "").trim();
+        let oauthRes = extractQqOAuthResult(sigUrl);
+        if (!oauthRes && (cookies.p_skey || cookies.skey)) {
+            oauthRes = await authorizeQqCodeViaCookies(cfg, cookies);
+        }
+        if (!oauthRes && /^https?:\/\//i.test(sigUrl)) {
+            try {
+                const sigResp = await fetchDirect(sigUrl, "GET", {
+                    "User-Agent": ua,
+                    Referer: p.xloginUrl || "https://xui.ptlogin2.qq.com/",
+                    Cookie: serializeCookies(cookies),
+                });
+                cookies = qqMergeCookies(cookies, sigResp.headers);
+                oauthRes = extractQqOAuthResult(getHeader(sigResp.headers, "Location")) || extractQqOAuthResult(sigResp.body || "");
+                if (!oauthRes && (cookies.p_skey || cookies.skey)) {
+                    oauthRes = await authorizeQqCodeViaCookies(cfg, cookies);
+                }
+            } catch (err) {
+                oauthRes = extractQqOAuthResult(String(err || ""));
+                if (!oauthRes && (cookies.p_skey || cookies.skey)) {
+                    oauthRes = await authorizeQqCodeViaCookies(cfg, cookies);
+                }
+            }
+        }
+        if (!oauthRes) {
+            return { status: "error", msg: "QQ 授权回调解析失败，请重试" };
+        }
+
+        const tokenInfo = oauthRes.flow === "code"
+            ? await exchangeMyAppQqCode(cfg, oauthRes.code, oauthRes.pf, oauthRes.pfkey)
+            : await verifyMyAppQqImplicit(cfg, oauthRes);
+
+        let nick = cbNick || tokenInfo.openid.slice(0, 10);
+        try {
+            const uResp = await fetchDirect(
+                "https://graph.qq.com/user/get_user_info?access_token=" + quoteStrict(tokenInfo.atk) +
+                "&oauth_consumer_key=" + quoteStrict(cfg.offer_id) +
+                "&openid=" + quoteStrict(tokenInfo.openid),
+                "GET", {}
+            );
+            const uJson = JSON.parse(uResp.body || "{}");
+            if (uJson.nickname) nick = String(uJson.nickname);
+        } catch (_) {}
+
+        saveChannelCred(gs, "myapp_qq", {
+            openid: tokenInfo.openid,
+            atk: tokenInfo.atk,
+            rtk: tokenInfo.rtk,
+            atkExpire: tokenInfo.atkExpire,
+            issuedAt: Math.floor(Date.now() / 1000),
+            pf: tokenInfo.pf,
+            pfKey: tokenInfo.pfKey,
+            nick,
+            updatedAt: Date.now(),
+        });
+        gs.pendingQr.myapp_qq = { done: true, nick, completedAt: Date.now() };
+        gs.activeMode = "myapp_qq";
+        saveState(state);
+        notify((game ? game.name : gid) + " 应用宝(QQ) 登录成功", nick, "已切换当前模式为应用宝(QQ)");
+        return { status: "ok", nick };
     }
 
     async function prepareMyAppQqSession(state, gameId) {
@@ -5397,7 +5585,6 @@ refresh();
             saveState(state);
             return setRedirectResponse(response, CHANNEL_COMMON.oppo.loginUrl);
         }
-        if (pathStr === "/start/myapp_qq") return startMyAppQqLogin(state, gid, response);
 
         if (pathStr === "/api/status") return setJsonResponse(response, 200, summarizeState(state, gid));
         if (pathStr === "/api/qr_remember") {
@@ -5496,6 +5683,7 @@ refresh();
                 if (ch === "huawei") return setJsonResponse(response, 200, await startHuaweiQr(state, gid));
                 if (ch === "honor_sdk") return setJsonResponse(response, 200, await startHonorQr(state, gid));
                 if (ch === "myapp") return setJsonResponse(response, 200, await startMyAppQr(state, gid));
+                if (ch === "myapp_qq") return setJsonResponse(response, 200, await startMyAppQqQr(state, gid));
                 return setJsonResponse(response, 400, { ok: false, error: "unsupported_qr_channel" });
             } catch (err) {
                 return setJsonResponse(response, 200, { ok: false, error: formatErr(err) });
@@ -5508,6 +5696,7 @@ refresh();
                 if (ch === "huawei") return setJsonResponse(response, 200, await pollHuaweiQr(state, gid));
                 if (ch === "honor_sdk") return setJsonResponse(response, 200, await pollHonorQr(state, gid));
                 if (ch === "myapp") return setJsonResponse(response, 200, await pollMyAppQr(state, gid));
+                if (ch === "myapp_qq") return setJsonResponse(response, 200, await pollMyAppQqQr(state, gid));
                 return setJsonResponse(response, 400, { status: "error", msg: "unsupported_qr_channel" });
             } catch (err) {
                 return setJsonResponse(response, 200, { status: "error", msg: formatErr(err) });
@@ -5607,8 +5796,6 @@ refresh();
             if (oppoBridgeMatch) return await handleOppoBridgeResponse(context || {}, request, response, oppoBridgeMatch[1] || "");
 
             if (OPPO_WEB_RE.test(url)) return await handleOppoWebResponse(url, response);
-
-            if (QQ_OAUTH_CB_RE.test(url)) return await handleMyAppQqOAuthResponse(url, response);
 
             const mpayLmMatch = MPAY_LOGIN_METHODS_RE.exec(url);
             if (mpayLmMatch) return await handleMpayLoginMethodsResponse(mpayLmMatch[1] || "", response);
