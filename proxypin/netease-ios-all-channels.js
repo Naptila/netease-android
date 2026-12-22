@@ -18,6 +18,7 @@
  *       10. myapp_qq      - 应用宝（QQ）渠道服 (QQ 扫码/一键授权)
  *       11. uc_platform   - 九游渠道服 (控制台短信验证码登录 + refreshLogin 自动续期 + 多账号选择)
  *       12. iaround       - 一号玩家渠道服 (控制台短信验证码登录 + 自动续期 + 多账号选择)
+ *       13. m233          - 233 乐园渠道服 (Safari 网页授权 + 自动续期)
  *   B. Zero-Official-Account QR Auto-Bridge:
  *      - Active automatically for any game whose current mode is a logged-in third-party channel;
  *        automatically disabled in `official` and `ios` modes (normal QR scan).
@@ -160,6 +161,20 @@ var _NETEASE_ALL = (function () {
             screenHeight: 1920,
             runtimeTtlMs: 600000,
         },
+        m233: {
+            channel: "m233",
+            defaultLoginChannel: "233leyuan",
+            defaultAppChannel: "allysdk.233leyuan",
+            authPageUrl: "https://app-external.233she.cn/proxy/authorization",
+            combineBaseUrl: "https://combine.233lyly.com/",
+            pathSsoCheck: "combine/auth/v2/account/sso/check",
+            pathAccountCheck: "combine/auth/v2/account/check",
+            defaultMpgSdkVersion: "30222",
+            defaultCpId: "168061",
+            defaultVersionName: "1.0.0",
+            defaultVersionCode: 100,
+            edVersion: "AO",
+        },
     };
 
     const GAMES = {
@@ -210,6 +225,17 @@ var _NETEASE_ALL = (function () {
                     version_code: 412659,
                     version_name: "0.16.5",
                     sdk_version: "9.7.12.0",
+                },
+                m233: {
+                    app_key: "168061442297",
+                    cp_id: "168061",
+                    login_channel: "233leyuan",
+                    app_channel: "allysdk.233leyuan",
+                    package_name: "com.netease.sky.meta",
+                    version_name: "0.17.0",
+                    version_code: 431999,
+                    mpg_sdk_version: "30222",
+                    sdk_version: "3.2.22",
                 },
             },
         },
@@ -444,6 +470,7 @@ var _NETEASE_ALL = (function () {
         { id: "myapp_qq", name: "应用宝（QQ）", shortName: "QQ", desc: "QQ 扫码或本机 QQ 授权", auth: "qr_web" },
         { id: "uc_platform", name: "九游渠道服", shortName: "九游", desc: "手机号短信验证码登录", auth: "sms" },
         { id: "iaround", name: "一号玩家渠道服", shortName: "一号玩家", desc: "手机号短信验证码登录", auth: "sms" },
+        { id: "m233", name: "233 乐园渠道服", shortName: "233乐园", desc: "Safari 网页授权登录", auth: "redirect" },
     ];
 
     const MPAY_QR_CV = "c3.15.0";
@@ -963,6 +990,7 @@ var _NETEASE_ALL = (function () {
         else if (channelId === "myapp" || channelId === "myapp_qq") raw = cred.openid;
         else if (channelId === "uc_platform") raw = cred.accountId;
         else if (channelId === "iaround") raw = cred.openId || cred.channelUid;
+        else if (channelId === "m233") raw = cred.m233Uuid;
         const s = String(raw || "").trim();
         if (s) return s;
         return String(cred._accountId || ("acct_" + String(channelId || "ch")));
@@ -975,6 +1003,9 @@ var _NETEASE_ALL = (function () {
         }
         if (channelId === "iaround") {
             return String(cred.openId || cred.channelUid || "");
+        }
+        if (channelId === "m233") {
+            return String(cred.m233Uuid || "");
         }
         return String(
             cred.uid || cred.subOpenId || cred.chosenAccountId || cred.openid ||
@@ -4913,6 +4944,223 @@ var _NETEASE_ALL = (function () {
         };
     }
 
+    // ── Channel 9: 233 乐园 (AES-128-ECB + Direct 233leyuan) ──
+
+    function ensureM233Device(state, gameId) {
+        const gs = getGameState(state, gameId);
+        const prev = isPlainObject(gs.devices.m233) ? gs.devices.m233 : null;
+        if (prev && prev.udid && prev.imei && String(prev.onlyId || "").length >= 16) return prev;
+        const dev = {
+            udid: randomUuid(),
+            imei: "86" + randomDigits(13),
+            onlyId: randomHex(16),
+            model: "ALN-AL00",
+            brand: "huawei",
+        };
+        gs.devices.m233 = dev;
+        saveState(state);
+        return dev;
+    }
+
+    function m233EncryptKey(onlyId) {
+        const s = String(onlyId || "");
+        let out = "";
+        for (let i = 0; i < s.length && out.length < 16; i += 2) out += s[i];
+        while (out.length < 16) out += "0";
+        return new Uint8Array(utf8ToBytes(out));
+    }
+
+    function m233DecryptKey(onlyId) {
+        const s = String(onlyId || "");
+        let odd = "";
+        for (let i = 1; i < s.length && odd.length < 16; i += 2) odd += s[i];
+        let rev = odd.split("").reverse().join("");
+        while (rev.length < 16) rev += "0";
+        return new Uint8Array(utf8ToBytes(rev));
+    }
+
+    async function m233CombinePost(cfg, dev, path, bodyObj, extraHeaders) {
+        const mc = CHANNEL_COMMON.m233;
+        const onlyId = String(dev.onlyId || "");
+        const headers = Object.assign({
+            appKey: String(cfg.app_key || "").trim(),
+            cpId: String(cfg.cp_id || "").trim() || mc.defaultCpId,
+            gamePackageName: String(cfg.package_name || "").trim(),
+            selfPackageName: "com.meta.box",
+            appVersionCode: "0",
+            gameVersionCode: String(cfg.version_code !== undefined ? cfg.version_code : mc.defaultVersionCode),
+            sdkVersion: String(cfg.mpg_sdk_version || mc.defaultMpgSdkVersion),
+            onlyId,
+            env: "system",
+            metapaychannel: "",
+            "Content-Type": "text/plain",
+            "Ed-Version": mc.edVersion,
+        }, extraHeaders || {});
+
+        const plainBytes = new Uint8Array(utf8ToBytes(JSON.stringify(bodyObj || {})));
+        const encryptedBody = base64EncodeBytes(aes128EcbEncrypt(plainBytes, m233EncryptKey(onlyId)));
+        const resp = await fetchDirect(mc.combineBaseUrl + path, "POST", headers, encryptedBody);
+        const rawText = String(resp.body || "").trim();
+        if (!rawText) throw new Error("233 乐园服务返回空响应 (HTTP " + resp.statusCode + ")");
+
+        const edVer = getHeader(resp.headers, "Ed-Version").trim();
+        let jsonText = rawText;
+        if (edVer.toUpperCase() === mc.edVersion || !rawText.startsWith("{")) {
+            try {
+                const cipher = base64DecodeBytes(rawText);
+                jsonText = bytesToUtf8(aes128EcbDecrypt(cipher, m233DecryptKey(onlyId)));
+            } catch (_) {
+                jsonText = rawText;
+            }
+        }
+        let root = null;
+        try { root = JSON.parse(jsonText); } catch (_) {
+            throw new Error("233 乐园服务响应解析失败 (HTTP " + resp.statusCode + ")");
+        }
+        const code = Number(root && root.code !== undefined ? root.code : -1);
+        if (code !== 200) {
+            throw new Error(String((root && root.message) || ("233 乐园校验失败 (code=" + code + ")")));
+        }
+        if (!isPlainObject(root && root.data)) throw new Error("233 乐园服务响应缺少 data");
+        return root.data;
+    }
+
+    function m233ParseAccount(data, fallbackCombineToken) {
+        const myInfo = isPlainObject(data && data.myInfo) ? data.myInfo : null;
+        const uuid = String((myInfo && myInfo.uuid) || (data && data.uuid) || "").trim();
+        const sessionId = String((myInfo && myInfo.sessionId) || "").trim();
+        const combineToken = String((data && data.combineToken) || "").trim() || String(fallbackCombineToken || "");
+        const nickname = String((myInfo && myInfo.nickname) || "").trim();
+        const isRealName = Boolean(myInfo && myInfo.bindIdCard === true);
+        const age = Number((myInfo && myInfo.age) || 0) || 0;
+        if (!uuid || !sessionId) throw new Error("233 乐园未返回有效会话凭据");
+        return { uuid, combineToken, sessionId, nickname, isRealName, age };
+    }
+
+    async function m233ExchangeSsoToken(cfg, dev, authToken) {
+        const data = await m233CombinePost(cfg, dev, CHANNEL_COMMON.m233.pathSsoCheck, { authToken });
+        return m233ParseAccount(data, "");
+    }
+
+    async function m233RefreshAccount(cfg, dev, uuid, combineToken) {
+        const data = await m233CombinePost(cfg, dev, CHANNEL_COMMON.m233.pathAccountCheck, {}, {
+            uuid,
+            Authorization: combineToken,
+        });
+        return m233ParseAccount(data, combineToken);
+    }
+
+    function m233BuildLoginUrl(cfg, gameId) {
+        const cbUrl = PANEL_BASE + "/m233/callback/" + encodeURIComponent(gameId);
+        return (
+            CHANNEL_COMMON.m233.authPageUrl +
+            "?appKey=" + encodeURIComponent(String(cfg.app_key || "").trim()) +
+            "&packageName=" + encodeURIComponent(String(cfg.package_name || "").trim()) +
+            "&biz=game" +
+            "&redirectUrl=" + encodeURIComponent(encodeURIComponent(cbUrl)) +
+            "&orientation=vertical"
+        );
+    }
+
+    async function handleM233Callback(state, gameId, q) {
+        const gid = resolveGameId(gameId);
+        const game = getGame(gid);
+        const cfg = getChannelCfg(gid, "m233");
+        if (!cfg) return { ok: false, gameId: gid, error: "当前游戏未配置 233 乐园渠道" };
+        const authToken = String((q && q.token) || "").trim();
+        const errCode = q && q.errCode !== undefined ? parseInt(String(q.errCode), 10) : NaN;
+        const errMsg = String((q && q.errMsg) || "").trim();
+        if (!authToken) {
+            const msg = errMsg || ((errCode === -4 || errCode === -3) ? "已取消 233 乐园授权" : ("233 乐园授权失败 (code=" + (Number.isFinite(errCode) ? errCode : "unknown") + ")"));
+            return { ok: false, gameId: gid, error: msg };
+        }
+        const appKey = String(cfg.app_key || "").trim();
+        if (!appKey) return { ok: false, gameId: gid, error: "缺少 233 乐园 App Key" };
+
+        try {
+            const dev = ensureM233Device(state, gid);
+            const account = await m233ExchangeSsoToken(cfg, dev, authToken);
+            const nick = account.nickname || account.uuid;
+            const gs = getGameState(state, gid);
+            saveChannelCred(gs, "m233", {
+                m233Uuid: account.uuid,
+                m233CombineToken: account.combineToken,
+                m233SessionId: account.sessionId,
+                m233Nickname: account.nickname,
+                m233IsRealName: account.isRealName,
+                m233Age: account.age,
+                nick,
+                updatedAt: Date.now(),
+            });
+            gs.activeMode = "m233";
+            state.panelGame = gid;
+            saveState(state);
+            notify((game ? game.name : gid) + " 233 乐园 登录成功", nick, "已切换当前模式为 233 乐园");
+            return { ok: true, gameId: gid, nick };
+        } catch (err) {
+            return { ok: false, gameId: gid, error: formatErr(err) };
+        }
+    }
+
+    async function prepareM233Session(state, gameId) {
+        const gid = resolveGameId(gameId);
+        const cfg = getChannelCfg(gid, "m233");
+        const gs = getGameState(state, gid);
+        const c = getChannelCred(gs, "m233");
+        if (!cfg || !c) return null;
+        const appKey = String(cfg.app_key || "").trim();
+        if (!appKey) return null;
+
+        const mc = CHANNEL_COMMON.m233;
+        const dev = ensureM233Device(state, gid);
+        const cred = Object.assign({}, c);
+
+        let uuid = String(cred.m233Uuid || "");
+        let sessionId = String(cred.m233SessionId || "");
+        let nick = String(cred.nick || "");
+        let diag = "m233_direct_cached";
+
+        const combineToken = String(cred.m233CombineToken || "");
+        if (uuid && combineToken) {
+            try {
+                const refreshed = await m233RefreshAccount(cfg, dev, uuid, combineToken);
+                uuid = refreshed.uuid;
+                sessionId = refreshed.sessionId;
+                if (refreshed.nickname) nick = refreshed.nickname;
+                else if (!nick) nick = uuid;
+                cred.m233Uuid = refreshed.uuid;
+                if (refreshed.combineToken) cred.m233CombineToken = refreshed.combineToken;
+                cred.m233SessionId = refreshed.sessionId;
+                if (refreshed.nickname) cred.m233Nickname = refreshed.nickname;
+                cred.m233IsRealName = refreshed.isRealName;
+                cred.m233Age = refreshed.age;
+                cred.nick = nick;
+                cred.updatedAt = Date.now();
+                saveChannelCred(gs, "m233", cred);
+                saveState(state);
+                diag = "m233_direct_refresh_ok";
+            } catch (_) {}
+        }
+
+        if (!uuid || !sessionId) return null;
+        const loginCh = String(cfg.login_channel || mc.defaultLoginChannel);
+        const appCh = String(cfg.app_channel || mc.defaultAppChannel);
+        const age = Number(cred.m233Age || 0) > 0 ? Number(cred.m233Age) : 22;
+        const realname = JSON.stringify({ realname_type: 0, age });
+        return {
+            channel: "m233",
+            loginChannel: loginCh,
+            appChannel: appCh,
+            sdkVersion: cfg.sdk_version || "3.2.22",
+            uid: uuid,
+            session: sessionId,
+            escapeSlash: true,
+            extraReq: { is_unisdk_guest: 0, get_access_token: "1", realname },
+            extraSeed: { realname },
+            diag,
+        };
+    }
+
     // ── Universal MPay QR Login + Multi-Game Auto-Bridge ─────
 
     function shortMpayGameId(raw) {
@@ -5552,6 +5800,7 @@ var _NETEASE_ALL = (function () {
                 else if (mode === "myapp_qq") session = await prepareMyAppQqSession(state, pathGameId);
                 else if (mode === "uc_platform") session = await prepareUcSession(state, pathGameId);
                 else if (mode === "iaround") session = await prepareEwanSession(state, pathGameId);
+                else if (mode === "m233") session = await prepareM233Session(state, pathGameId);
             } catch (err) {
                 log("channel_prepare_err", formatErr(err));
                 return request;
@@ -6369,6 +6618,31 @@ refresh();
             state.pendingOppoWeb = { gameId: gid, createdAt: Date.now() };
             saveState(state);
             return setRedirectResponse(response, CHANNEL_COMMON.oppo.loginUrl);
+        }
+        if (pathStr === "/start/m233") {
+            const cfg = getChannelCfg(gid, "m233");
+            if (!cfg) {
+                return setHtmlResponse(response, 200, "<h3>当前游戏未配置 233 乐园渠道</h3><p><a href='" + PANEL_PATH + "?game=" + encodeURIComponent(gid) + "'>返回控制面板</a></p>");
+            }
+            state.panelGame = gid;
+            state.redirectGame = gid;
+            saveState(state);
+            return setRedirectResponse(response, m233BuildLoginUrl(cfg, gid));
+        }
+        const m233CbMatch = /^\/m233\/callback(?:\/([a-z0-9_]+))?$/.exec(pathStr);
+        if (m233CbMatch) {
+            const targetGid = resolveGameId(m233CbMatch[1] || state.redirectGame || gid);
+            const res = await handleM233Callback(state, targetGid, q);
+            if (res.ok) {
+                return setRedirectResponse(response, PANEL_BASE + "?game=" + encodeURIComponent(res.gameId) + "&msg=m233_ok");
+            }
+            return setHtmlResponse(
+                response,
+                200,
+                "<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>233 乐园授权</title></head>" +
+                "<body style='font-family:-apple-system,sans-serif;padding:24px;line-height:1.6'><h3>233 乐园授权未完成</h3><p>" + escapeXml(res.error || "授权失败") +
+                "</p><p><a href='" + PANEL_PATH + "?game=" + encodeURIComponent(res.gameId) + "'>返回控制面板</a></p></body></html>"
+            );
         }
 
         if (pathStr === "/api/status") return setJsonResponse(response, 200, summarizeState(state, gid));
