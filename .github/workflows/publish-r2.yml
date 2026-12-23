@@ -1,0 +1,48 @@
+name: Publish Mirror to Cloudflare R2
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "shadowrocket/**"
+      - "quantumultx/**"
+      - "loon/**"
+      - "proxypin/**"
+      - ".github/workflows/publish-r2.yml"
+      - ".github/workflows/publish-r2.mjs"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-r2
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify JS syntax and dry-run mirror build
+        run: |
+          node --check .github/workflows/publish-r2.mjs
+          node --check shadowrocket/netease-ios-all-channels.js
+          node --check quantumultx/netease-ios-all-channels.js
+          node --check loon/netease-ios-all-channels.js
+          node --check proxypin/netease-ios-all-channels.js
+          node .github/workflows/publish-r2.mjs --dry-run
+
+      - name: Upload mirror files to R2 and purge Cloudflare cache
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          CF_ZONE_ID: ${{ secrets.CF_ZONE_ID }}
+          CF_PURGE_API_TOKEN: ${{ secrets.CF_PURGE_API_TOKEN }}
+        run: node .github/workflows/publish-r2.mjs
