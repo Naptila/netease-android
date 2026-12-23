@@ -188,6 +188,7 @@
         ma75: {
             name: "光·遇",
             sign_key: "lM8jwFDFbrbKABNJr3IAKZHyavfDQfHu",
+            app_scheme: "com.netease.mpay.2jfepsztqu7vc0fg",
             disable_select_platform: true,
             channels: {
                 "4399com": {
@@ -249,6 +250,7 @@
         g66: {
             name: "明日之后",
             sign_key: "-BQb6RCHHhYI1ADS6pJigOehE-sITVya",
+            app_scheme: "com.netease.mpay.rkga1gfecirghixi",
             channels: {
                 "4399com": {
                     game_key: "114816",
@@ -285,6 +287,7 @@
         h55: {
             name: "第五人格",
             sign_key: "SvShWXDcmogbZJoU3YWe3Su3Ci-mCRcw",
+            app_scheme: "com.netease.id5",
             inject_platform_prop: true,
             channels: {
                 "4399com": {
@@ -345,6 +348,7 @@
         g37: {
             name: "阴阳师",
             sign_key: "67NZ2Sw4p_QHNoSi1XTm7fJSb0-fpQVf",
+            app_scheme: "com.netease.onmyoji",
             use_simulator_bridge: true,
             qr_code_params: {
                 cv: "a5.21.0",
@@ -393,6 +397,7 @@
         u5: {
             name: "蛋仔派对",
             sign_key: "AFhte0-UFSsBUxO3yaM747mxyQHGiG06",
+            app_scheme: "com.netease.mpay.kkgdif1xbdak0jbe",
             inject_platform_prop: true,
             channels: {
                 "4399com": {
@@ -430,6 +435,7 @@
         ma78: {
             name: "实况足球",
             sign_key: "QFfWa20Aj-kErIZJULkRbVIvgfSme676",
+            app_scheme: "com.netease.mpay.ju9uxziadyhvbotf",
             inject_platform_prop: true,
             qr_code_params: {
                 cv: "a5.21.0",
@@ -6038,9 +6044,11 @@
             }
             return item;
         });
+        const appScheme = String((game && game.app_scheme) || "").trim();
         return {
             gameId: gid,
             gameName: game ? game.name : gid,
+            appScheme,
             qrRemember: Boolean(state.qrRemember),
             games,
             activeMode: gs.activeMode,
@@ -6149,7 +6157,7 @@ select,input{padding:8px 10px;border-radius:8px;border:1px solid var(--border);f
   </div>
   <div class="tabs" id="gameTabs"></div>
   <div id="list"><div class="card" style="text-align:center;color:var(--muted);font-size:13px">加载中...</div></div>
-  <div class="foot">切换模式或账号后，划掉游戏后台重开生效；第三方渠道服请点「渠道服秒登(扫码)」。</div>
+  <div class="foot">切换模式或账号后，在游戏内重新登录或重开生效；第三方渠道服请点「渠道服秒登(扫码)」或「扫码登录」。</div>
 </div>
 <div class="modal" id="qrModal"><div class="mbox">
   <div class="title" id="qrTitle">扫码登录</div>
@@ -6317,6 +6325,10 @@ function renderAll(st){
   }
   html+='<div class="div"></div>';
   html+='<div class="opt"><div><div class="ot">记住扫码账号</div><div class="od">通用扫码登录免重复扫码</div></div><label class="sw"><input type="checkbox" id="qrRemToggle"'+(st.qrRemember?' checked':'')+'><span></span></label></div>';
+  if(st.appScheme){
+    html+='<div class="div"></div>';
+    html+='<div class="opt"><div class="ot">启动 '+esc(curGameName)+'</div><a class="btn sm primary" style="white-space:nowrap" href="'+esc(st.appScheme)+'://">打开游戏 ↗</a></div>';
+  }
   html+='</div>';
 
   if(chModes.length){
@@ -6402,8 +6414,8 @@ document.getElementById("list").addEventListener("change",async e=>{
   else if(s.dataset.act==="vivo_sub")selectVivoSub(s.value);
   else if(s.dataset.act==="oppo_sub")selectOppoSub(s.value);
 });
-async function setMode(id){await api("mode?id="+encodeURIComponent(id));toast("已切换，请重启 "+curGameName+" 生效");refresh();}
-async function selectAccount(ch,aid){const r=await api("account/select?ch="+encodeURIComponent(ch)+"&aid="+encodeURIComponent(aid));if(r.ok){curSelCh=ch;toast("已切换账号，请重启 "+curGameName+" 生效");}else toast("切换失败");refresh();}
+async function setMode(id){await api("mode?id="+encodeURIComponent(id));toast("已切换，请重新登录 "+curGameName);refresh();}
+async function selectAccount(ch,aid){const r=await api("account/select?ch="+encodeURIComponent(ch)+"&aid="+encodeURIComponent(aid));if(r.ok){curSelCh=ch;toast("已切换账号，请重新登录 "+curGameName);}else toast("切换失败");refresh();}
 async function removeAccount(ch,aid){const r=await api("account/remove?ch="+encodeURIComponent(ch)+"&aid="+encodeURIComponent(aid));toast(r.ok?"已移除账号":"移除失败");refresh();}
 async function selectVivoSub(sub){const r=await api("vivo_sub?sub="+encodeURIComponent(sub));toast(r.ok?"已切换 VIVO 小号":"切换失败");refresh();}
 async function selectOppoSub(sub){const r=await api("oppo_sub?sub="+encodeURIComponent(sub));toast(r.ok?"已切换 OPPO 小号":"切换失败");refresh();}
@@ -6436,7 +6448,7 @@ async function pollLoop(){
     if(r.status==="ok"){
       curSelCh=ch;
       document.getElementById("qrStatus").textContent="登录成功："+(r.nick||"");
-      toast("登录成功，请重启 "+curGameName);setTimeout(()=>{closeQr();refresh();},900);return;
+      toast("登录成功，请重新登录 "+curGameName);setTimeout(()=>{closeQr();refresh();},900);return;
     }else if(r.status==="scanned"){
       document.getElementById("qrStatus").textContent="已扫码，请在手机上确认...";
     }else if(r.status==="expired"||r.status==="error"){
@@ -6506,7 +6518,7 @@ async function ucSubmit(accountId){
     }
     curSelCh=activeSmsCh;
     document.getElementById("ucStatus").textContent="登录成功："+(r.nick||"");
-    toast(activeSmsName+"登录成功，请重启 "+curGameName);setTimeout(()=>{closeUc();refresh();},800);
+    toast(activeSmsName+"登录成功，请重新登录 "+curGameName);setTimeout(()=>{closeUc();refresh();},800);
   }catch(e){document.getElementById("ucStatus").textContent="请求异常："+e;}
 }
 document.getElementById("ucAccts").addEventListener("click",e=>{
