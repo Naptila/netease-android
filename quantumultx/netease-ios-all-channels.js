@@ -90,7 +90,7 @@
         },
         vivo: {
             channel: "nearme_vivo",
-            loginUrl: "https://passport.vivo.com.cn/#/login?client_id=67&redirect_uri=https%3A%2F%2Fjoint.vivo.com.cn%2Fgame-subaccount-login%3Ffrom%3Dlogin",
+            loginUrl: "https://passport.vivo.com.cn/#/login?client_id=67&redirect_uri=https%3A%2F%2Fjoint.vivo.com.cn%2Fgame-subaccount-login%3Ffrom%3Dlogin&cha=1",
             getBaseUrl: "https://joint.vivo.com.cn/h5/union/get",
             useUrl: "https://joint.vivo.com.cn/h5/union/use",
             ua: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/105.0.0.0 Safari/537.36 Edg/105.0.1343.27",
@@ -4246,19 +4246,23 @@
         return pkg ? pkg + "://login/result" : "";
     }
 
-    function kuaishouBuildLoginUrl(cfg) {
+    function kuaishouBuildLoginUrl(cfg, forceLogin) {
         const kc = CHANNEL_COMMON.kuaishou;
         const appId = String((cfg && cfg.app_id) || "").trim();
         const redirectUri = kuaishouCallbackPrefix(cfg);
         if (!appId || !redirectUri) throw new Error("缺少快手渠道参数");
-        return (
-            kc.oauthAuthorizeUrl +
-            "?app_id=" + encodeURIComponent(appId) +
+        const query =
+            "app_id=" + encodeURIComponent(appId) +
             "&response_type=code" +
             "&state=1234" +
             "&scope=" + encodeURIComponent(kc.defaultScope) +
-            "&redirect_uri=" + encodeURIComponent(redirectUri)
-        );
+            "&redirect_uri=" + encodeURIComponent(redirectUri);
+        if (forceLogin) {
+            const followUrl = "https://open.kuaishou.com/oauth2/web/api/redirect?" + query;
+            const stsUrl = "https://open.kuaishou.com/oauth2/web/api/sts?followUrl=" + encodeURIComponent(followUrl);
+            return "https://open.kuaishou.com/web/oauth/login?sid=kuaishou.oauth&callback=" + encodeURIComponent(stsUrl);
+        }
+        return kc.oauthAuthorizeUrl + "?" + query;
     }
 
     function kuaishouMatchCallbackLocation(state, loc) {
@@ -6251,7 +6255,8 @@ refresh();
             state.redirectGame = gid;
             state.pendingKuaishou = { gameId: gid, createdAt: Date.now() };
             saveState(state);
-            return redirectReply(kuaishouBuildLoginUrl(cfg));
+            const forceKsLogin = Boolean(gs.devices && gs.devices.kuaishou_new) || getChannelBucket(gs, "kuaishou_new").list.length > 0;
+            return redirectReply(kuaishouBuildLoginUrl(cfg, forceKsLogin));
         }
         const ksCbMatch = /^\/kuaishou\/callback(?:\/([a-z0-9_]+))?$/.exec(path);
         if (ksCbMatch) {
