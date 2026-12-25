@@ -17,7 +17,7 @@
  *        9. myapp         - 应用宝（微信）渠道服 (微信扫码 + refresh_token 续期)
  *       10. myapp_qq      - 应用宝（QQ）渠道服 (QQ 扫码/一键授权)
  *       11. uc_platform   - 九游渠道服 (控制台短信验证码登录 + refreshLogin 自动续期 + 多账号选择)
- *       12. iaround       - 一号玩家渠道服 (控制台短信验证码登录 + 自动续期 + 多账号选择)
+ *       12. kuaishou_new  - 快手渠道服 (Safari 网页授权 + 自动续期)
  *       13. m233          - 233 乐园渠道服 (Safari 网页授权 + 自动续期)
  *   B. Zero-Official-Account QR Auto-Bridge:
  *      - Active automatically for any game whose current mode is a logged-in third-party channel;
@@ -29,8 +29,8 @@
  * Safari Panel URL:
  *   https://mgbsdk.matrix.netease.com/netease-panel
  *
- * MitM Hostnames (9):
- *   mgbsdk.matrix.netease.com, mgb-g37.unisdk.netease.com, service.mkey.163.com, m.4399api.com, joint.vivo.com.cn, muc.heytap.com, safe.heytap.com, id.heytap.com, titan.heytap.com
+ * MitM Hostnames (10):
+ *   mgbsdk.matrix.netease.com, mgb-g37.unisdk.netease.com, service.mkey.163.com, m.4399api.com, joint.vivo.com.cn, muc.heytap.com, safe.heytap.com, id.heytap.com, titan.heytap.com, open.kuaishou.com
  *
  * Loon Plugin:
  *   See `loon/netease-ios-all-channels.plugin` (split `http-request` / `http-response` rules,
@@ -150,26 +150,18 @@
             },
             defaultHost: "sdk.9game.cn",
         },
-        ewan: {
-            channel: "iaround",
-            superApiHosts: [
-                "https://api.gzxianc.com",
-                "https://api.gzxiancheng.com",
-            ],
-            superCv: "100801",
-            initUrl: "https://duoinitsdk.ewan.cn/weplay",
-            defaultLoginUrl: "https://loginsdk.ewan.cn/login",
-            ewanCv: "6620",
-            ewanPluginVc: "354",
-            defaultChannelId: "1000",
-            defaultSuperPacketId: "10001",
-            deviceModel: "Pixel 6",
-            osVersion: "13",
-            sdkInt: 33,
-            screenDensity: 420,
-            screenWidth: 1080,
-            screenHeight: 1920,
-            runtimeTtlMs: 600000,
+        kuaishou: {
+            channel: "kuaishou_new",
+            oauthAuthorizeUrl: "https://open.kuaishou.com/oauth2/authorize",
+            gameApiHost: "https://game-channel.gamed.kuaishou.com",
+            pathGameLogin: "/game/login?platform=ks",
+            pathRefreshToken: "/game/refresh_token",
+            pathUserInfo: "/game/user_info",
+            defaultAllinSdkVersion: "1.22.0",
+            defaultKwaiSdkVersion: "1.5.0.465-full",
+            defaultSdkVersion: "1.5.0.465",
+            defaultAppChannel: "kuaishou_new",
+            defaultScope: "user_info",
         },
         m233: {
             channel: "m233",
@@ -221,10 +213,6 @@
                 nearme_vivo: {
                     package_name: "com.netease.sky.vivo",
                     sdk_version: "4.7.2.0",
-                },
-                oppo: {
-                    package_name: "com.netease.sky.nearme.gamecenter",
-                    sdk_version: "6070105",
                 },
                 myapp: {
                     wx_app_id: "wx365db603f56bf4da",
@@ -334,18 +322,6 @@
                     version_name: "2026.0828.1653",
                     sdk_version: "9.7.10.0",
                 },
-                iaround: {
-                    super_app_id: "11126",
-                    super_sign_key: "J68m97DxWk2gB3Vn",
-                    super_packet_id: "10001",
-                    cw_packet_id: "180030",
-                    channel_id: "1000",
-                    bai: "1011198",
-                    bci: "31000",
-                    sst: "1",
-                    package_name: "com.netease.dwrg.ewan",
-                    sdk_version: "5.1.1",
-                },
             },
         },
         g37: {
@@ -433,6 +409,11 @@
                     offer_id: "1112051453",
                     sdk_version: "2.2.2",
                 },
+                kuaishou_new: {
+                    app_id: "ks700309745414378879",
+                    package_name: "com.netease.party.kuaishou",
+                    sdk_version: "1.5.0.465",
+                },
             },
         },
         ma78: {
@@ -485,7 +466,7 @@
         { id: "myapp", name: "应用宝（微信）", shortName: "微信", desc: "微信扫码授权", auth: "qr_img" },
         { id: "myapp_qq", name: "应用宝（QQ）", shortName: "QQ", desc: "QQ 扫码或本机 QQ 授权", auth: "qr_web" },
         { id: "uc_platform", name: "九游渠道服", shortName: "九游", desc: "手机号短信验证码登录", auth: "sms" },
-        { id: "iaround", name: "一号玩家渠道服", shortName: "一号玩家", desc: "手机号短信验证码登录", auth: "sms" },
+        { id: "kuaishou_new", name: "快手渠道服", shortName: "快手", desc: "Safari 网页授权登录", auth: "redirect" },
         { id: "m233", name: "233 乐园渠道服", shortName: "233乐园", desc: "Safari 网页授权登录", auth: "redirect" },
     ];
 
@@ -501,6 +482,7 @@
     const OPPO_BRIDGE_RE = /^https:\/\/muc\.heytap\.com\/__oppo_bridge(\/[^?#]*)(?:\?([^#]*))?$/i;
     const OPPO_WEB_RE = /^https:\/\/(?:muc|safe|id|titan)\.heytap\.com(\/[^?#]*)(?:\?([^#]*))?$/i;
     const OPPO_STATIC_RE = /\.(?:js|css|png|jpg|jpeg|gif|webp|svg|ico|woff2?|ttf|eot|map|json|mp4|webm)(?:\?|$)/i;
+    const KUAISHOU_OAUTH_RE = /^https:\/\/open\.kuaishou\.com\/oauth2\/(?:authorize|web\/api\/(?:grant|redirect))(?:\?[^#]*)?$/i;
     const MPAY_LOGIN_METHODS_RE = /^https:\/\/service\.mkey\.163\.com\/mpay\/games\/([^/?#]+)\/login_methods(?:\?[^#]*)?$/;
     const MPAY_CONFIG_RE = /^https:\/\/service\.mkey\.163\.com\/mpay\/games\/([^/?#]+)\/config(?:\?[^#]*)?$/;
     const MPAY_CREATE_LOGIN_RE = /^https:\/\/service\.mkey\.163\.com\/mpay\/api\/qrcode\/create_login(?:\?[^#]*)?$/;
@@ -998,7 +980,7 @@
         else if (channelId === "oppo") raw = (cred.loginResp && cred.loginResp.ssoid) || cred.chosenAccountId;
         else if (channelId === "myapp" || channelId === "myapp_qq") raw = cred.openid;
         else if (channelId === "uc_platform") raw = cred.accountId;
-        else if (channelId === "iaround") raw = cred.openId || cred.channelUid;
+        else if (channelId === "kuaishou_new") raw = cred.gameId;
         else if (channelId === "m233") raw = cred.m233Uuid;
         const s = String(raw || "").trim();
         if (s) return s;
@@ -1010,8 +992,8 @@
         if (channelId === "oppo") {
             return String(cred.chosenAccountId || (cred.loginResp && cred.loginResp.ssoid) || "");
         }
-        if (channelId === "iaround") {
-            return String(cred.openId || cred.channelUid || "");
+        if (channelId === "kuaishou_new") {
+            return String(cred.gameId || "");
         }
         if (channelId === "m233") {
             return String(cred.m233Uuid || "");
@@ -4358,668 +4340,341 @@
         };
     }
 
-    // ── Channel 8: Ewan / 一号玩家 (AES-128-ECB + RSA-PKCS1v15 + SMS) ──
+    // ── Channel 8: Kuaishou / 快手 (OAuth2 + Game Cloud SDK) ──
 
-    function ewanBytesToHex(bytes) {
-        let out = "";
-        for (let i = 0; i < bytes.length; i++) out += hex2(bytes[i]);
-        return out;
-    }
-
-    function ewanHexToBytes(hex) {
-        const clean = String(hex || "").trim();
-        if (clean.length === 0 || clean.length % 2 !== 0) throw new Error("ewan_bad_hex");
-        const out = new Uint8Array(clean.length / 2);
-        for (let i = 0; i < out.length; i++) {
-            const v = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
-            if (!Number.isFinite(v)) throw new Error("ewan_bad_hex");
-            out[i] = v;
-        }
-        return out;
-    }
-
-    function ewanUrlEncode(str) {
-        return encodeURIComponent(String(str == null ? "" : str))
-            .replace(/[!'()~]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase())
-            .replace(/%20/g, "+");
-    }
-
-    function ewanUrlDecode(str) {
-        const s = String(str == null ? "" : str);
-        try {
-            return decodeURIComponent(s.replace(/\+/g, "%20"));
-        } catch (_) {
-            return s;
-        }
-    }
-
-    function ewanNewReqId() {
-        let s = "1";
-        for (let i = 0; i < 7; i++) s += String(Math.floor(Math.random() * 10));
-        return s;
-    }
-
-    function ensureEwanDevice(state, gameId) {
+    function ensureKuaishouDevice(state, gameId) {
         const gs = getGameState(state, gameId);
-        let d = isPlainObject(gs.devices.ewan) ? gs.devices.ewan : null;
-        if (!d || !d.did) {
+        let d = isPlainObject(gs.devices.kuaishou_new) ? gs.devices.kuaishou_new : null;
+        if (!d || !d.did || !d.udid) {
             d = {
-                did: (d && d.did) || randomHex(16),
-                oaid: (d && d.oaid) || "",
+                did: "ANDROID_" + randomHex(16),
+                udid: randomUuid(),
             };
-            gs.devices.ewan = d;
+            gs.devices.kuaishou_new = d;
             saveState(state);
         }
         return d;
     }
 
-    function ewanSuperAppId(cfg) { return String((cfg && cfg.super_app_id) || "").trim(); }
-    function ewanSuperSignKey(cfg) { return String((cfg && cfg.super_sign_key) || "").trim(); }
-    function ewanChannelId(cfg) { return String((cfg && cfg.channel_id) || "").trim() || CHANNEL_COMMON.ewan.defaultChannelId; }
-    function ewanSuperPacketId(cfg) { return String((cfg && cfg.super_packet_id) || "").trim() || CHANNEL_COMMON.ewan.defaultSuperPacketId; }
-    function ewanPacketId(cfg) { return String((cfg && cfg.cw_packet_id) || "").trim() || ewanSuperPacketId(cfg); }
-
-    function ewanBaseParams(cfg, dev, ewanAppId, ewanPacket, superApp) {
-        const ec = CHANNEL_COMMON.ewan;
-        const versionCode = String((cfg && cfg.version_code) || "100");
-        return {
-            pluginvc: ec.ewanPluginVc,
-            sdkmode: "0",
-            hostvc: versionCode,
-            hostsubvc: "0",
-            curvc: ec.ewanCv,
-            cursubvc: ec.ewanPluginVc,
-            linkid: "",
-            devicecode: String((dev && dev.did) || ""),
-            model: ec.deviceModel,
-            mac: "",
-            imei: "",
-            imsi: "",
-            oaid: String((dev && dev.oaid) || ""),
-            language: "zh",
-            ewappdevicekey: "",
-            appid: ewanAppId,
-            packetid: ewanPacket,
-            superappid: superApp,
-            channel: ewanChannelId(cfg),
-            fcm: "0",
-            plat: "1",
-            iosflag: "0",
-            sdkflag: "0",
-            companyType: "0",
-            packagename: String((cfg && cfg.package_name) || ""),
-            appname: String((cfg && cfg.app_name) || "Game"),
-            appversion: String((cfg && cfg.version_name) || "1.0.0"),
-            appversioncode: versionCode,
-            targetsdkversion: String(ec.sdkInt),
-            sysversion: ec.osVersion,
-            sdkversionid: ec.ewanCv,
-            apv: "2",
-        };
+    function kuaishouCallbackPrefix(cfg) {
+        const pkg = String((cfg && cfg.package_name) || "").trim();
+        return pkg ? pkg + "://login/result" : "";
     }
 
-    function ewanEncrypt(plain, key) {
-        const k = String(key || "");
-        if (k.length !== 16) throw new Error("一号玩家通信密钥长度异常");
-        const plainBytes = new Uint8Array(utf8ToBytes(String(plain == null ? "" : plain)));
-        const keyBytes = new Uint8Array(utf8ToBytes(k));
-        return ewanBytesToHex(aes128EcbEncrypt(plainBytes, keyBytes));
-    }
-
-    function ewanDecrypt(hex, key) {
-        const k = String(key || "");
-        if (k.length !== 16) throw new Error("一号玩家通信密钥长度异常");
-        const cipherBytes = ewanHexToBytes(hex);
-        const keyBytes = new Uint8Array(utf8ToBytes(k));
-        const plain = bytesToUtf8(aes128EcbDecrypt(cipherBytes, keyBytes));
-        return ewanUrlDecode(plain);
-    }
-
-    function ewanEncodeBody(params) {
-        return Object.keys(params).sort().map((k) => {
-            const raw = params[k] == null ? "" : String(params[k]);
-            return k + "=" + (raw === "" ? "" : ewanUrlEncode(raw));
-        }).join("&");
-    }
-
-    function ewanFormatError(stage, json) {
-        const code = json && json.error !== undefined ? Number(json.error) : (json && json.status !== undefined ? Number(json.status) : -1);
-        const msg = String((json && json.errorMsg) || "").trim();
-        if (code === 11300) return stage + " 触发风控滑块验证 (11300)，当前不支持自动完成";
-        return msg ? (stage + "：" + msg) : (stage + "失败 (code=" + code + ")");
-    }
-
-    function parseEwanUser(json, fallbackPhone) {
-        if (!isPlainObject(json)) return null;
-        const openId = String(json.openid || "").trim();
-        const token = String(json.token || "").trim();
-        if (!openId || !token) return null;
-        return {
-            openId,
-            token,
-            username: String(json.username || ""),
-            phone: String(json.phone || "").trim() || String(fallbackPhone || ""),
-            loginToken: String(json.logintoken || ""),
-            birthday: String(json.birthday || ""),
-            isAuth: Number(json.fatigue || 0) === 1,
-        };
-    }
-
-    async function ewanRequest(url, params, key, ewanAppId, ewanPacket, dev) {
-        const body = ewanEncrypt(ewanEncodeBody(params), key);
-        const headers = {
-            "Content-Type": "application/x-www-form-urlencoded",
-            ai: ewanAppId,
-            pi: ewanPacket,
-            cv: CHANNEL_COMMON.ewan.ewanCv,
-            pf: "1",
-            di: ewanEncrypt(String((dev && dev.did) || ""), key),
-            oi: ewanEncrypt(String((dev && dev.oaid) || ""), key),
-            rdt: "",
-        };
-        const resp = await fetchDirect(url, "POST", headers, body);
-        const sc = Number((resp && (resp.statusCode !== undefined ? resp.statusCode : resp.status)) || 0);
-        const raw = String((resp && resp.body) || "").trim();
-        if (!raw) throw new Error("一号玩家服务返回空响应 (HTTP " + sc + ")");
-        const text = ewanDecrypt(raw, key);
-        try {
-            return JSON.parse(text);
-        } catch (_) {
-            throw new Error("一号玩家响应解析失败");
-        }
-    }
-
-    async function ewanInitProtocol(cfg, dev, ewanAppId, ewanSignKey, ewanPacket, superApp) {
-        const key = md5Hex(ewanSignKey).slice(8, 24);
-        const params = Object.assign(
-            ewanBaseParams(cfg, dev, ewanAppId, ewanPacket, superApp),
-            {
-                protocol: "400008",
-                sign: md5Hex(ewanAppId + "|" + ewanSignKey),
-            }
-        );
-        const url = CHANNEL_COMMON.ewan.initUrl + "?requestid=" + encodeURIComponent(ewanAppId);
-        const json = await ewanRequest(url, params, key, ewanAppId, ewanPacket, dev);
-        if (Number(json.status) !== 200) throw new Error(ewanFormatError("初始化", json));
-        const protocolKey = String(json.k || "").trim() || key;
-        const loginUrl = String(json.loginurl || "").trim() || CHANNEL_COMMON.ewan.defaultLoginUrl;
-        const accountUrl = String(json.accounturl || "").trim() || loginUrl;
-        return { protocolKey, loginUrl, accountUrl };
-    }
-
-    function ewanSuperHeaders(superApp, channel, packet, token) {
-        const h = {
-            ai: superApp,
-            ci: channel,
-            pi: packet,
-            pf: "1",
-            cv: CHANNEL_COMMON.ewan.superCv,
-        };
-        if (token) h.token = String(token);
-        return h;
-    }
-
-    function ewanSuperQuery(cfg, dev, reqId, ts) {
-        return {
-            ts: String(ts),
-            reqId: String(reqId),
-            nonce: String(reqId),
-            apiVersion: "200",
-            bai: String((cfg && cfg.bai) || "1011198"),
-            bci: String((cfg && cfg.bci) || "31000"),
-            sst: String((cfg && cfg.sst) || "1"),
-            did: String((dev && dev.did) || ""),
-            dc: String((dev && dev.did) || ""),
-        };
-    }
-
-    function ewanSuperSignPart(params) {
-        return Object.keys(params).sort()
-            .filter((k) => params[k] != null && String(params[k]).length > 0)
-            .map((k) => k + "=" + String(params[k]))
-            .join("&");
-    }
-
-    function ewanSuperSign(signKey, sessionKey, headers, query, body) {
-        return md5Hex(
-            "lyxpj^" + ewanSuperSignPart(headers) + "@@" + ewanSuperSignPart(query) + "@" + body + "&" + sessionKey + signKey
+    function kuaishouBuildLoginUrl(cfg) {
+        const kc = CHANNEL_COMMON.kuaishou;
+        const appId = String((cfg && cfg.app_id) || "").trim();
+        const redirectUri = kuaishouCallbackPrefix(cfg);
+        if (!appId || !redirectUri) throw new Error("缺少快手渠道参数");
+        return (
+            kc.oauthAuthorizeUrl +
+            "?app_id=" + encodeURIComponent(appId) +
+            "&response_type=code" +
+            "&state=1234" +
+            "&scope=" + encodeURIComponent(kc.defaultScope) +
+            "&redirect_uri=" + encodeURIComponent(redirectUri)
         );
     }
 
-    function ewanEncodeQuery(params) {
-        return Object.keys(params).sort()
-            .filter((k) => params[k] != null && String(params[k]).length > 0)
-            .map((k) => quoteStrict(k) + "=" + quoteStrict(String(params[k])))
-            .join("&");
-    }
-
-    async function ewanFetchSuperPublicKey(cfg, dev, headers) {
-        const hosts = CHANNEL_COMMON.ewan.superApiHosts;
-        let lastErr = null;
-        for (let i = 0; i < hosts.length; i++) {
-            const host = hosts[i];
-            try {
-                const query = ewanSuperQuery(cfg, dev, ewanNewReqId(), String(Date.now()));
-                const url = host + "/api/public/info?" + ewanEncodeQuery(query);
-                const resp = await fetchDirect(url, "GET", headers);
-                const sc = Number((resp && (resp.statusCode !== undefined ? resp.statusCode : resp.status)) || 0);
-                let json = null;
-                try { json = JSON.parse((resp && resp.body) || ""); } catch (_) { json = null; }
-                if (!isPlainObject(json)) throw new Error("一号玩家配置服务响应异常 (HTTP " + sc + ")");
-                if (Number(json.code) !== 0) {
-                    throw new Error(String(json.msg || ("一号玩家配置获取失败 (code=" + json.code + ")")));
-                }
-                const pubKey = String((json.data && json.data.publicKey) || "").trim();
-                if (!pubKey) throw new Error("一号玩家配置服务未返回公钥");
-                return { host, publicKey: pubKey };
-            } catch (err) {
-                lastErr = err;
+    function kuaishouMatchCallbackLocation(state, loc) {
+        const raw = String(loc || "").trim();
+        if (!raw) return null;
+        const m = /^([a-z0-9._-]+):\/\/login\/result(?:\?([^#]*))?$/i.exec(raw);
+        if (!m) return null;
+        const schemePkg = m[1].toLowerCase();
+        const qs = m[2] || "";
+        let targetGid = "";
+        for (const gid of Object.keys(GAMES)) {
+            const cfg = getChannelCfg(gid, "kuaishou_new");
+            if (cfg && String(cfg.package_name || "").trim().toLowerCase() === schemePkg) {
+                targetGid = gid;
+                break;
             }
         }
-        throw lastErr || new Error("一号玩家配置服务不可用");
+        if (!targetGid) {
+            const pk = state && isPlainObject(state.pendingKuaishou) ? state.pendingKuaishou : null;
+            if (pk && pk.gameId && Date.now() - Number(pk.createdAt || 0) < 10 * 60 * 1000) {
+                targetGid = resolveGameId(pk.gameId);
+            } else {
+                return null;
+            }
+        }
+        return PANEL_BASE + "/kuaishou/callback/" + encodeURIComponent(targetGid) + (qs ? "?" + qs : "");
     }
 
-    async function ewanInitSuper(cfg, dev) {
-        const superApp = ewanSuperAppId(cfg);
-        const signKey = ewanSuperSignKey(cfg);
-        if (!superApp) throw new Error("缺少一号玩家 App ID");
-        if (!signKey) throw new Error("缺少一号玩家 Sign Key");
+    function kuaishouBuildHeaders(cfg, dev, contentType, gameToken, gameId) {
+        const kc = CHANNEL_COMMON.kuaishou;
+        const appId = String((cfg && cfg.app_id) || "").trim();
+        const pkg = String((cfg && cfg.package_name) || "").trim();
+        const did = String((dev && dev.did) || "").trim();
+        const cookieParts = ["app_id=" + appId];
+        if (did) cookieParts.push("did=" + did);
+        cookieParts.push("language=zh-CN");
+        if (gameToken) cookieParts.push("game_token=" + gameToken);
+        if (gameId) cookieParts.push("game_id=" + gameId);
 
-        const headers = ewanSuperHeaders(superApp, ewanChannelId(cfg), ewanSuperPacketId(cfg), "");
-        const pubInfo = await ewanFetchSuperPublicKey(cfg, dev, headers);
-        const sessionKey = md5Hex(randomUuid());
-        const cleanPem = pubInfo.publicKey.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
-        const pub = parseDerRsaSpki(cleanPem);
-        const encryptedKey = base64EncodeBytes(rsaPkcs1v15Encrypt(new Uint8Array(utf8ToBytes(sessionKey)), pub));
+        const headers = {};
+        if (contentType) headers["Content-Type"] = contentType;
+        headers["Cookie"] = cookieParts.join("; ");
+        headers["device-id"] = did;
+        headers["kanas-device-id"] = did;
+        headers["os"] = "ANDROID_PHONE";
+        headers["os-version"] = "14";
+        headers["device-model"] = "Pixel+6";
+        headers["device-rom"] = "Android";
+        headers["network-type"] = "WIFI";
+        headers["sdk-version"] = kc.defaultAllinSdkVersion;
+        headers["kwai-sdk-version"] = kc.defaultKwaiSdkVersion;
+        headers["app-version"] = String((cfg && cfg.version_name) || "1.0.0");
+        headers["app-version-code"] = String((cfg && cfg.version_code) || "100");
+        headers["packageName"] = pkg;
+        headers["channel"] = "ks";
+        headers["user-agent"] = "game-cloud-sdk";
+        headers["sdk-branch"] = "fixLoginRiskControl";
+        headers["locale"] = "zh_CN";
+        headers["context-app-id"] = appId;
+        return headers;
+    }
 
-        const ec = CHANNEL_COMMON.ewan;
-        const now = String(Date.now());
-        let tz = "Asia/Shanghai";
-        try {
-            const resolved = Intl.DateTimeFormat().resolvedOptions().timeZone;
-            if (resolved) tz = resolved;
-        } catch (_) {}
+    function kuaishouRealnameType(certificated, adult) {
+        if (!certificated) return 2;
+        return adult ? 0 : 1;
+    }
 
-        const body = JSON.stringify({
-            did: String((dev && dev.did) || ""),
-            dc: String((dev && dev.did) || ""),
-            nm: "wifi",
-            sv: ec.osVersion,
-            svc: ec.sdkInt,
-            pm: ec.deviceModel,
-            lang: "zh-CN",
-            tz,
-            dn: ec.deviceModel,
-            bts: now,
-            mem: 0,
-            disk: 0,
-            sd: ec.screenDensity,
-            sw: ec.screenWidth,
-            sh: ec.screenHeight,
-            pn: String((cfg && cfg.package_name) || ""),
-            as: "",
-            appVersion: String((cfg && cfg.version_name) || "1.0.0"),
-            appName: String((cfg && cfg.app_name) || "Game"),
-            privacyVersion: 0,
-            key: encryptedKey,
-            iconDigest: "",
-        });
-        const query = ewanSuperQuery(cfg, dev, ewanNewReqId(), now);
-        query.sign = ewanSuperSign(signKey, sessionKey, headers, query, body);
-        const url = pubInfo.host + "/api/init?" + ewanEncodeQuery(query);
+    function kuaishouParseUserInfo(obj) {
+        if (!isPlainObject(obj)) return null;
+        const nick = String(obj.user_name || "").trim();
+        const hasRealnameFields = Object.prototype.hasOwnProperty.call(obj, "certificated") ||
+            Object.prototype.hasOwnProperty.call(obj, "adult");
+        if (!nick && !hasRealnameFields) return null;
+        return {
+            nick,
+            certificated: obj.certificated !== false,
+            adult: obj.adult !== false,
+        };
+    }
+
+    async function kuaishouExchangeOauthCode(cfg, dev, code) {
+        const kc = CHANNEL_COMMON.kuaishou;
+        const body = JSON.stringify({ code: String(code || "") });
         const resp = await fetchDirect(
-            url,
+            kc.gameApiHost + kc.pathGameLogin,
             "POST",
-            Object.assign({}, headers, { "Content-Type": "application/json;charset=utf-8" }),
+            kuaishouBuildHeaders(cfg, dev, "application/json; charset=utf-8", "", ""),
             body
         );
-        const sc = Number((resp && (resp.statusCode !== undefined ? resp.statusCode : resp.status)) || 0);
-        let json = null;
-        try { json = JSON.parse((resp && resp.body) || ""); } catch (_) { json = null; }
-        if (!isPlainObject(json)) throw new Error("一号玩家联运初始化响应异常 (HTTP " + sc + ")");
-        if (Number(json.code) !== 0) {
-            throw new Error(String(json.msg || ("一号玩家联运初始化失败 (code=" + json.code + ")")));
+        if (Number(resp.statusCode) !== 200) {
+            throw new Error("快手登录接口异常 (HTTP " + resp.statusCode + ")");
         }
-        const data = isPlainObject(json.data) ? json.data : null;
-        if (!data || !data.initId) throw new Error("一号玩家联运初始化未返回 initId");
-        const ch = isPlainObject(data.channel) ? data.channel : {};
+        let json = null;
+        try { json = JSON.parse(String(resp.body || "")); } catch (_) {
+            throw new Error("快手登录响应解析失败");
+        }
+        const result = Number(json && json.result !== undefined ? json.result : -1);
+        if (result !== 1) {
+            const errMsg = String((json && json.error_msg) || "").trim() ||
+                (result === 100201116 ? "该快手账号已被封禁" : "快手登录失败 (code=" + result + ")");
+            throw new Error(errMsg);
+        }
+        const gameId = String((json && json.game_id) || "").trim();
+        const gameToken = String((json && json.game_token) || "").trim();
+        if (!gameId || !gameToken) throw new Error("快手登录未返回有效凭据");
         return {
-            host: pubInfo.host,
-            initId: String(data.initId),
-            sessionKey,
-            ewanAppId: String(ch.appId || "").trim() || superApp,
-            ewanSignKey: String(ch.appKey || "").trim() || signKey,
+            gameId,
+            gameToken,
+            refreshToken: String((json && json.refresh_token) || "").trim(),
+            userInfo: kuaishouParseUserInfo(json && json.user_info),
         };
     }
 
-    function ewanBuildSuperExtJson(user) {
-        return JSON.stringify({
-            username: String(user.username || ""),
-            timestamp: 0,
-            nickname: "",
-            token: String(user.token || ""),
-            isAuth: Boolean(user.isAuth),
-            birthday: String(user.birthday || ""),
-            extStr: "",
+    async function kuaishouRefreshGameToken(cfg, dev, refreshToken, gameId) {
+        const kc = CHANNEL_COMMON.kuaishou;
+        const form = encodeForm({
+            refresh_token: String(refreshToken || ""),
+            game_id: String(gameId || ""),
         });
+        const resp = await fetchDirect(
+            kc.gameApiHost + kc.pathRefreshToken,
+            "POST",
+            kuaishouBuildHeaders(cfg, dev, "application/x-www-form-urlencoded", "", ""),
+            form
+        );
+        if (Number(resp.statusCode) !== 200) {
+            throw new Error("快手续期异常 (HTTP " + resp.statusCode + ")");
+        }
+        let json = null;
+        try { json = JSON.parse(String(resp.body || "")); } catch (_) {
+            throw new Error("快手续期响应解析失败");
+        }
+        const result = Number(json && json.result !== undefined ? json.result : -1);
+        if (result !== 1) throw new Error("快手续期失败 (code=" + result + ")");
+        const newToken = String((json && json.game_token) || "").trim();
+        if (!newToken) throw new Error("快手续期未返回有效 token");
+        return {
+            gameId: String((json && json.game_id) || "").trim() || String(gameId || ""),
+            gameToken: newToken,
+            refreshToken: String((json && json.refresh_token) || "").trim(),
+            userInfo: kuaishouParseUserInfo(json && json.user_info),
+        };
     }
 
-    async function ewanSuperLogin(cfg, dev, superInit, channelUid, extJson, previousSuperToken) {
-        const superApp = ewanSuperAppId(cfg);
-        const signKey = ewanSuperSignKey(cfg);
-        const headers = ewanSuperHeaders(superApp, ewanChannelId(cfg), ewanSuperPacketId(cfg), previousSuperToken || "");
-        const ec = CHANNEL_COMMON.ewan;
-        const body = JSON.stringify({
-            appVersion: String((cfg && cfg.version_name) || "1.0.0"),
-            channel: {
-                uid: String(channelUid || ""),
-                extJson: String(extJson || ""),
-            },
-            sysVersion: ec.osVersion,
-            phoneModel: ec.deviceModel,
-            registrationId: "",
-        });
-        const query = ewanSuperQuery(cfg, dev, ewanNewReqId(), String(Date.now()));
-        query.initId = superInit.initId;
-        query.sign = ewanSuperSign(signKey, superInit.sessionKey, headers, query, body);
-        const url = superInit.host + "/api/user/login?" + ewanEncodeQuery(query);
+    async function kuaishouQueryUserInfo(cfg, dev, gameId, gameToken) {
+        const kc = CHANNEL_COMMON.kuaishou;
+        const url = kc.gameApiHost + kc.pathUserInfo + "?game_id=" + encodeURIComponent(String(gameId || ""));
         const resp = await fetchDirect(
             url,
-            "POST",
-            Object.assign({}, headers, { "Content-Type": "application/json;charset=utf-8" }),
-            body
+            "GET",
+            kuaishouBuildHeaders(cfg, dev, "", gameToken, gameId)
         );
-        const sc = Number((resp && (resp.statusCode !== undefined ? resp.statusCode : resp.status)) || 0);
+        if (Number(resp.statusCode) !== 200) return null;
         let json = null;
-        try { json = JSON.parse((resp && resp.body) || ""); } catch (_) { json = null; }
-        if (!isPlainObject(json)) throw new Error("一号玩家联运换票响应异常 (HTTP " + sc + ")");
-        const code = Number(json.code);
-        if (code !== 0) {
-            if (code === 11300) throw new Error("联运换票触发风控滑块验证 (11300)");
-            throw new Error(String(json.msg || ("一号玩家联运换票失败 (code=" + code + ")")));
-        }
-        const data = isPlainObject(json.data) ? json.data : null;
-        if (!data) throw new Error("一号玩家联运换票缺少 data");
-        const openId = String(data.openId || "").trim();
-        const token = String(data.token || "").trim();
-        const signToken = String(data.signToken || "").trim();
-        if (!openId || (!signToken && !token)) throw new Error("一号玩家未返回有效登录凭据");
-        const realName = isPlainObject(data.realName) ? data.realName : {};
-        const birthday = String(realName.birthday || "");
-        return {
-            openId,
-            channelUid: String(data.channelUid || "").trim() || String(channelUid || ""),
-            token,
-            sign: String(data.sign || ""),
-            signToken,
-            ts: data.ts != null ? String(data.ts) : "",
-            zoneId: String(data.zoneId || ""),
-            birthday,
-            isAuth: Boolean(birthday.trim()),
-        };
+        try { json = JSON.parse(String(resp.body || "")); } catch (_) { return null; }
+        if (Number(json && json.result !== undefined ? json.result : -1) !== 1) return null;
+        return kuaishouParseUserInfo(json);
     }
 
-    async function ewanInitAll(cfg, dev) {
-        const superInit = await ewanInitSuper(cfg, dev);
-        const proto = await ewanInitProtocol(
-            cfg,
-            dev,
-            superInit.ewanAppId,
-            superInit.ewanSignKey,
-            ewanPacketId(cfg),
-            ewanSuperAppId(cfg)
-        );
-        return {
-            superInit,
-            protocolKey: proto.protocolKey,
-            loginUrl: proto.loginUrl,
-            accountUrl: proto.accountUrl,
-        };
-    }
-
-    async function ewanRuntimeFor(state, gameId, cfg, dev) {
-        const sig = [
-            ewanSuperAppId(cfg),
-            ewanSuperSignKey(cfg),
-            ewanChannelId(cfg),
-            ewanSuperPacketId(cfg),
-            ewanPacketId(cfg),
-            String((cfg && cfg.package_name) || ""),
-            String((dev && dev.did) || ""),
-        ].join("|");
-        const now = Date.now();
-        const cached = isPlainObject(dev && dev.runtimeCache) ? dev.runtimeCache : null;
-        if (cached && cached.sig === sig && isPlainObject(cached.runtime) && now - Number(cached.createdAt || 0) < CHANNEL_COMMON.ewan.runtimeTtlMs) {
-            return cached.runtime;
-        }
-        const runtime = await ewanInitAll(cfg, dev);
-        dev.runtimeCache = { sig, runtime, createdAt: now };
-        const gs = getGameState(state, gameId);
-        gs.devices.ewan = dev;
-        saveState(state);
-        return runtime;
-    }
-
-    async function ewanSendSms(state, gameId, mobile) {
-        const gid = resolveGameId(gameId);
-        const cfg = getChannelCfg(gid, "iaround");
-        if (!cfg) return { ok: false, error: "当前游戏未配置一号玩家渠道" };
-        const phone = String(mobile || "").trim();
-        if (!phone) return { ok: false, error: "请输入手机号" };
-        try {
-            const dev = ensureEwanDevice(state, gid);
-            const runtime = await ewanRuntimeFor(state, gid, cfg, dev);
-            const packet = ewanPacketId(cfg);
-            const params = Object.assign(
-                ewanBaseParams(cfg, dev, runtime.superInit.ewanAppId, packet, ewanSuperAppId(cfg)),
-                {
-                    protocol: "100015",
-                    username: "",
-                    userid: "0",
-                    sessionid: "",
-                    phone,
-                    type: "7",
-                }
-            );
-            const json = await ewanRequest(runtime.accountUrl, params, runtime.protocolKey, runtime.superInit.ewanAppId, packet, dev);
-            if (Number(json.status) !== 200) {
-                return { ok: false, error: ewanFormatError("发送验证码", json) };
-            }
-            return { ok: true };
-        } catch (err) {
-            return { ok: false, error: formatErr(err) };
-        }
-    }
-
-    async function ewanLoginBySms(state, gameId, mobile, smsCode, multiAccountToken) {
+    async function handleKuaishouCallback(state, gameId, q) {
         const gid = resolveGameId(gameId);
         const game = getGame(gid);
-        const cfg = getChannelCfg(gid, "iaround");
-        if (!cfg) return { ok: false, error: "当前游戏未配置一号玩家渠道" };
-        const phone = String(mobile || "").trim();
-        const code = String(smsCode || "").trim();
-        if (!phone || !code) return { ok: false, error: "请输入手机号和验证码" };
+        const cfg = getChannelCfg(gid, "kuaishou_new");
+        if (!cfg) return { ok: false, gameId: gid, error: "当前游戏未配置快手渠道" };
+        const code = String((q && q.code) || "").trim();
+        if (!code) {
+            const errMsg = String((q && (q.error_description || q.error)) || "快手授权失败：未获取到授权码").trim();
+            return { ok: false, gameId: gid, error: errMsg };
+        }
         try {
-            const dev = ensureEwanDevice(state, gid);
-            const runtime = await ewanRuntimeFor(state, gid, cfg, dev);
-            const packet = ewanPacketId(cfg);
-            const ec = CHANNEL_COMMON.ewan;
-            const resolution = ec.screenWidth + "*" + ec.screenHeight;
-            const makeBase = () => ewanBaseParams(cfg, dev, runtime.superInit.ewanAppId, packet, ewanSuperAppId(cfg));
-            const callLogin = (p) => ewanRequest(runtime.loginUrl, p, runtime.protocolKey, runtime.superInit.ewanAppId, packet, dev);
-
-            let selectedToken = multiAccountToken != null ? String(multiAccountToken) : null;
-            if (selectedToken === null) {
-                const queryJson = await callLogin(Object.assign(makeBase(), {
-                    protocol: "420012",
-                    phone,
-                    querytype: "1",
-                    queryvalue: code,
-                    resolution,
-                    appserverid: "0",
-                    userpoint: "0",
-                }));
-                if (Number(queryJson.status) !== 200) {
-                    return { ok: false, error: ewanFormatError("查询账号", queryJson) };
+            const dev = ensureKuaishouDevice(state, gid);
+            const loginRes = await kuaishouExchangeOauthCode(cfg, dev, code);
+            let userInfo = loginRes.userInfo;
+            if (!userInfo) {
+                try {
+                    userInfo = await kuaishouQueryUserInfo(cfg, dev, loginRes.gameId, loginRes.gameToken);
+                } catch (_) {
+                    userInfo = null;
                 }
-                const rawList = Array.isArray(queryJson.userAccount) ? queryJson.userAccount : [];
-                const accounts = rawList.map((item, idx) => {
-                    if (!isPlainObject(item)) return null;
-                    const tok = String(item.multiAccountToken || "").trim();
-                    if (!tok) return null;
-                    const name = String(item.userName || "").trim() || ("账号 " + (idx + 1));
-                    return { accountId: tok, label: name };
-                }).filter(Boolean);
-                if (accounts.length > 1) {
-                    return { ok: true, needSelect: true, accounts, serviceTicket: "", mobile: phone };
-                }
-                selectedToken = accounts.length === 1 ? accounts[0].accountId : "";
             }
-
-            const loginJson = await callLogin(Object.assign(makeBase(), {
-                protocol: "420007",
-                phone,
-                validatecode: code,
-                resolution,
-                appserverid: "0",
-                userpoint: "0",
-                multiAccountToken: selectedToken,
-            }));
-            if (Number(loginJson.status) !== 200) {
-                return { ok: false, error: ewanFormatError("短信登录", loginJson) };
-            }
-            const user = parseEwanUser(loginJson, phone);
-            if (!user) return { ok: false, error: "一号玩家未返回有效账号凭据" };
-            const extJson = ewanBuildSuperExtJson(user);
-            const superData = await ewanSuperLogin(cfg, dev, runtime.superInit, user.openId, extJson, "");
-            const nick = user.username || superData.openId;
+            if (!userInfo) userInfo = { nick: "", certificated: true, adult: true };
+            const nick = userInfo.nick || loginRes.gameId;
             const gs = getGameState(state, gid);
-            saveChannelCred(gs, "iaround", {
-                openId: superData.openId,
-                channelUid: superData.channelUid,
-                token: superData.token,
-                sign: superData.sign,
-                signToken: superData.signToken,
-                ts: superData.ts,
-                zoneId: superData.zoneId,
-                extJson,
-                ewanOpenId: user.openId,
-                phone: user.phone,
-                ewanLoginToken: user.loginToken,
-                username: nick,
-                isAuth: superData.isAuth,
-                birthday: superData.birthday,
+            const prevEntry = getChannelBucket(gs, "kuaishou_new").list.find((e) => e.id === loginRes.gameId);
+            const prevRefresh = prevEntry && isPlainObject(prevEntry.cred) ? String(prevEntry.cred.refreshToken || "") : "";
+            saveChannelCred(gs, "kuaishou_new", {
+                gameId: loginRes.gameId,
+                gameToken: loginRes.gameToken,
+                refreshToken: loginRes.refreshToken || prevRefresh,
                 nick,
+                certificated: Boolean(userInfo.certificated),
+                adult: Boolean(userInfo.adult),
+                realnameType: kuaishouRealnameType(userInfo.certificated, userInfo.adult),
                 updatedAt: Date.now(),
             });
-            gs.activeMode = "iaround";
+            gs.activeMode = "kuaishou_new";
+            state.panelGame = gid;
+            delete state.pendingKuaishou;
             saveState(state);
-            notify((game ? game.name : gid) + " 一号玩家 登录成功", nick, "已切换当前模式为一号玩家");
-            return { ok: true, nick };
+            notify((game ? game.name : gid) + " 快手 登录成功", nick, "已切换当前模式为快手");
+            return { ok: true, gameId: gid, nick };
         } catch (err) {
-            return { ok: false, error: formatErr(err) };
+            return { ok: false, gameId: gid, error: formatErr(err) };
         }
     }
 
-    async function ewanRefreshByToken(cfg, dev, runtime, phone, loginToken) {
-        if (!phone || !loginToken) return null;
-        const packet = ewanPacketId(cfg);
-        const ec = CHANNEL_COMMON.ewan;
-        const params = Object.assign(
-            ewanBaseParams(cfg, dev, runtime.superInit.ewanAppId, packet, ewanSuperAppId(cfg)),
-            {
-                protocol: "420004",
-                phone,
-                logintoken: loginToken,
-                resolution: ec.screenWidth + "*" + ec.screenHeight,
-                appserverid: "0",
-                userpoint: "0",
-            }
-        );
-        const json = await ewanRequest(runtime.loginUrl, params, runtime.protocolKey, runtime.superInit.ewanAppId, packet, dev);
-        if (Number(json.status) !== 200) return null;
-        return parseEwanUser(json, phone);
-    }
-
-    async function prepareEwanSession(state, gameId) {
+    async function prepareKuaishouSession(state, gameId) {
         const gid = resolveGameId(gameId);
-        const cfg = getChannelCfg(gid, "iaround");
+        const cfg = getChannelCfg(gid, "kuaishou_new");
         const gs = getGameState(state, gid);
-        const c = getChannelCred(gs, "iaround");
-        if (!cfg || !c || !c.openId || (!c.signToken && !c.token)) return null;
+        const c = getChannelCred(gs, "kuaishou_new");
+        if (!cfg || !c) return null;
+        const appId = String(cfg.app_id || "").trim();
+        const pkg = String(cfg.package_name || "").trim();
+        if (!appId || !pkg) return null;
+
+        const kc = CHANNEL_COMMON.kuaishou;
+        const dev = ensureKuaishouDevice(state, gid);
         const cred = Object.assign({}, c);
-        const dev = ensureEwanDevice(state, gid);
-        let diag = "ewan_cached";
-        const prevSuperToken = String(cred.token || "");
-        const storedChannelUid = String(cred.channelUid || cred.ewanOpenId || "");
-        const storedExtJson = String(cred.extJson || "");
-        const storedPhone = String(cred.phone || "");
-        const storedLoginToken = String(cred.ewanLoginToken || "");
 
-        try {
-            const runtime = await ewanInitAll(cfg, dev);
-            let refreshedUser = null;
+        let ksGameId = String(cred.gameId || "").trim();
+        let gameToken = String(cred.gameToken || "").trim();
+        let refreshToken = String(cred.refreshToken || "").trim();
+        let nick = String(cred.nick || "").trim();
+        let realnameType = Number.isFinite(Number(cred.realnameType)) ? Number(cred.realnameType) : 0;
+        let diag = "kuaishou_cached";
+
+        if (!ksGameId || !gameToken) return null;
+
+        if (refreshToken) {
             try {
-                refreshedUser = await ewanRefreshByToken(cfg, dev, runtime, storedPhone, storedLoginToken);
-            } catch (_) {}
-            const channelUid = (refreshedUser && refreshedUser.openId) || storedChannelUid;
-            const extJson = refreshedUser ? ewanBuildSuperExtJson(refreshedUser) : storedExtJson;
-            if (channelUid && extJson) {
-                const login = await ewanSuperLogin(cfg, dev, runtime.superInit, channelUid, extJson, prevSuperToken);
-                cred.openId = login.openId;
-                cred.channelUid = login.channelUid;
-                cred.token = login.token;
-                cred.sign = login.sign;
-                cred.signToken = login.signToken;
-                cred.ts = login.ts;
-                cred.zoneId = login.zoneId;
-                cred.extJson = extJson;
-                if (refreshedUser) {
-                    cred.ewanOpenId = refreshedUser.openId;
-                    if (refreshedUser.loginToken) cred.ewanLoginToken = refreshedUser.loginToken;
-                    if (refreshedUser.username) {
-                        cred.username = refreshedUser.username;
-                        cred.nick = refreshedUser.username;
-                    }
+                const refreshed = await kuaishouRefreshGameToken(cfg, dev, refreshToken, ksGameId);
+                if (refreshed.gameId) ksGameId = refreshed.gameId;
+                gameToken = refreshed.gameToken;
+                if (refreshed.refreshToken) refreshToken = refreshed.refreshToken;
+                if (refreshed.userInfo) {
+                    if (refreshed.userInfo.nick) nick = refreshed.userInfo.nick;
+                    realnameType = kuaishouRealnameType(refreshed.userInfo.certificated, refreshed.userInfo.adult);
+                    cred.certificated = Boolean(refreshed.userInfo.certificated);
+                    cred.adult = Boolean(refreshed.userInfo.adult);
+                    cred.realnameType = realnameType;
                 }
-                cred.isAuth = login.isAuth;
-                cred.birthday = login.birthday;
+                cred.gameId = ksGameId;
+                cred.gameToken = gameToken;
+                cred.refreshToken = refreshToken;
+                if (nick) cred.nick = nick;
                 cred.updatedAt = Date.now();
-                saveChannelCred(gs, "iaround", cred);
+                saveChannelCred(gs, "kuaishou_new", cred);
                 saveState(state);
-                diag = refreshedUser ? "ewan_token_refresh_ok" : "ewan_super_refresh_ok";
-            }
-        } catch (_) {}
+                diag = "kuaishou_refreshed";
+            } catch (_) {}
+        }
 
-        const uid = String(cred.openId || storedChannelUid || "").trim();
-        const sessionToken = String(cred.signToken || cred.token || "").trim();
-        if (!uid || !sessionToken) return null;
-        const realname = JSON.stringify({
-            isAuthenticated: Boolean(cred.isAuth),
-            birthday: String(cred.birthday || ""),
-        });
+        const loginCh = String(cfg.login_channel || "kuaishou_new");
+        const appCh = String(cfg.app_channel || kc.defaultAppChannel);
+        const realname = JSON.stringify({ realname_type: realnameType });
         return {
-            channel: "iaround",
-            loginChannel: "iaround",
-            appChannel: "iaround",
-            sdkVersion: cfg.sdk_version || "5.1.1",
-            uid,
-            session: sessionToken,
+            channel: "kuaishou_new",
+            loginChannel: loginCh,
+            appChannel: appCh,
+            sdkVersion: String(cfg.sdk_version || kc.defaultSdkVersion),
+            uid: ksGameId,
+            session: gameToken,
             escapeSlash: true,
-            extraReq: {
-                is_unisdk_guest: 0,
-                get_access_token: "1",
-                timestamp: String(cred.ts || ""),
-                extra_data: String(cred.sign || ""),
-                realname,
-            },
-            extraSeed: {
-                timestamp: String(cred.ts || ""),
-                extra_data: String(cred.sign || ""),
-                realname,
-            },
+            extraReq: { is_unisdk_guest: 0, get_access_token: "1", realname },
+            extraSeed: { realname },
             diag,
         };
+    }
+
+    function handleKuaishouOauthResponse() {
+        const state = loadState();
+        const status = getResponseStatus($response);
+        const loc = getHeader($response.headers, "Location");
+        if (loc) {
+            const cbUrl = kuaishouMatchCallbackLocation(state, loc);
+            if (cbUrl) {
+                const hdrs = Object.assign({}, $response.headers || {});
+                const locKey = findHeaderKey(hdrs, "Location") || "Location";
+                hdrs[locKey] = cbUrl;
+                return doneOnce({ status, headers: hdrs });
+            }
+        }
+        if (typeof $response.body === "string" && $response.body.trim().startsWith("{")) {
+            try {
+                const obj = JSON.parse($response.body);
+                if (isPlainObject(obj) && typeof obj.location === "string") {
+                    const cbUrl = kuaishouMatchCallbackLocation(state, obj.location);
+                    if (cbUrl) {
+                        obj.location = cbUrl;
+                        const out = JSON.stringify(obj);
+                        const hdrs = Object.assign({}, $response.headers || {});
+                        for (const k of Object.keys(hdrs)) {
+                            if (/^(?:content-length|content-encoding|transfer-encoding)$/i.test(k)) delete hdrs[k];
+                        }
+                        return doneOnce({ status, headers: hdrs, body: out });
+                    }
+                }
+            } catch (_) {}
+        }
+        return doneOnce({});
     }
 
     // ── Channel 9: 233 乐园 (AES-128-ECB + Direct 233leyuan) ──
@@ -5965,7 +5620,7 @@
                 else if (mode === "myapp") session = await prepareMyAppSession(state, pathGameId);
                 else if (mode === "myapp_qq") session = await prepareMyAppQqSession(state, pathGameId);
                 else if (mode === "uc_platform") session = await prepareUcSession(state, pathGameId);
-                else if (mode === "iaround") session = await prepareEwanSession(state, pathGameId);
+                else if (mode === "kuaishou_new") session = await prepareKuaishouSession(state, pathGameId);
                 else if (mode === "m233") session = await prepareM233Session(state, pathGameId);
             } catch (err) {
                 notify(gameProfile.name + " 渠道取票异常", mode, formatErr(err));
@@ -6711,7 +6366,7 @@ function closeQr(){activeQrCh=null;if(pollTimer){clearTimeout(pollTimer);pollTim
 let ucCdTimer=null,ucPendingTicket="",activeSmsCh="uc_platform",activeSmsName="九游";
 function openUc(ch,name){
   activeSmsCh=ch||"uc_platform";
-  activeSmsName=name||(activeSmsCh==="iaround"?"一号玩家":"九游");
+  activeSmsName=name||"九游";
   ucPendingTicket="";
   document.getElementById("ucTitle").textContent=activeSmsName+"短信登录";
   document.getElementById("ucCc").style.display=activeSmsCh==="uc_platform"?"":"none";
@@ -6735,7 +6390,7 @@ async function ucSend(){
   const btn=document.getElementById("ucSendBtn");
   btn.disabled=true;document.getElementById("ucStatus").textContent="正在发送验证码...";
   try{
-    const ep=activeSmsCh==="iaround"?"ewan/send_sms":"uc/send_sms";
+    const ep="uc/send_sms";
     const r=await api(ep,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({game:curGame,mobile:phone,countryCode:cc})});
     if(!r.ok){document.getElementById("ucStatus").textContent=r.error||"发送失败";btn.disabled=false;return;}
     document.getElementById("ucStatus").textContent="验证码已发送，请查收短信";
@@ -6750,7 +6405,7 @@ async function ucSubmit(accountId){
   if(!phone||!code){document.getElementById("ucStatus").textContent="请输入手机号和验证码";return;}
   document.getElementById("ucStatus").textContent="正在登录...";
   try{
-    const ep=activeSmsCh==="iaround"?"ewan/login":"uc/login";
+    const ep="uc/login";
     const body={game:curGame,mobile:phone,countryCode:cc,smsCode:code};
     if(accountId){body.accountId=accountId;body.serviceTicket=ucPendingTicket;}
     const r=await api(ep,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
@@ -6832,6 +6487,32 @@ refresh();
                 "HTTP/1.1 200 OK",
                 "<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>233 乐园授权</title></head>" +
                 "<body style='font-family:-apple-system,sans-serif;padding:24px;line-height:1.6'><h3>233 乐园授权未完成</h3><p>" + escapeXml(res.error || "授权失败") +
+                "</p><p><a href='" + PANEL_PATH + "?game=" + encodeURIComponent(res.gameId) + "'>返回控制面板</a></p></body></html>"
+            );
+        }
+        if (path === "/start/kuaishou_new") {
+            const cfg = getChannelCfg(gid, "kuaishou_new");
+            if (!cfg) {
+                return htmlReply("HTTP/1.1 200 OK", "<h3>当前游戏未配置快手渠道</h3><p><a href='" + PANEL_PATH + "?game=" + encodeURIComponent(gid) + "'>返回控制面板</a></p>");
+            }
+            state.panelGame = gid;
+            state.redirectGame = gid;
+            state.pendingKuaishou = { gameId: gid, createdAt: Date.now() };
+            saveState(state);
+            return redirectReply(kuaishouBuildLoginUrl(cfg));
+        }
+        const ksCbMatch = /^\/kuaishou\/callback(?:\/([a-z0-9_]+))?$/.exec(path);
+        if (ksCbMatch) {
+            const pk = isPlainObject(state.pendingKuaishou) ? state.pendingKuaishou : null;
+            const targetGid = resolveGameId(ksCbMatch[1] || (pk && pk.gameId) || state.redirectGame || gid);
+            const res = await handleKuaishouCallback(state, targetGid, q);
+            if (res.ok) {
+                return redirectReply(PANEL_BASE + "?game=" + encodeURIComponent(res.gameId) + "&msg=kuaishou_ok");
+            }
+            return htmlReply(
+                "HTTP/1.1 200 OK",
+                "<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>快手授权</title></head>" +
+                "<body style='font-family:-apple-system,sans-serif;padding:24px;line-height:1.6'><h3>快手授权未完成</h3><p>" + escapeXml(res.error || "授权失败") +
                 "</p><p><a href='" + PANEL_PATH + "?game=" + encodeURIComponent(res.gameId) + "'>返回控制面板</a></p></body></html>"
             );
         }
@@ -6970,24 +6651,6 @@ refresh();
                 return jsonReply(200, { ok: false, error: formatErr(err) });
             }
         }
-        if (path === "/api/ewan/send_sms") {
-            try {
-                const body = JSON.parse($request.body || "{}");
-                const targetGid = resolveGameId(body.game || gid);
-                return jsonReply(200, await ewanSendSms(state, targetGid, body.mobile));
-            } catch (err) {
-                return jsonReply(200, { ok: false, error: formatErr(err) });
-            }
-        }
-        if (path === "/api/ewan/login") {
-            try {
-                const body = JSON.parse($request.body || "{}");
-                const targetGid = resolveGameId(body.game || gid);
-                return jsonReply(200, await ewanLoginBySms(state, targetGid, body.mobile, body.smsCode, body.accountId));
-            } catch (err) {
-                return jsonReply(200, { ok: false, error: formatErr(err) });
-            }
-        }
 
         return htmlReply("HTTP/1.1 404 Not Found", "<h3>Not Found</h3>");
     }
@@ -7033,6 +6696,8 @@ refresh();
         if (vivoMatch) return handleVivoCallbackResponse(vivoMatch[1] || "");
 
         if (OPPO_WEB_RE.test(url) && !OPPO_BRIDGE_RE.test(url)) return handleOppoWebResponse(url);
+
+        if (KUAISHOU_OAUTH_RE.test(url)) return handleKuaishouOauthResponse();
 
         const mpayLmMatch = MPAY_LOGIN_METHODS_RE.exec(url);
         if (mpayLmMatch) return handleMpayLoginMethodsResponse(mpayLmMatch[1] || "");
