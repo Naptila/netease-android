@@ -9,6 +9,7 @@ on:
       - "quantumultx/**"
       - "loon/**"
       - "proxypin/**"
+      - "version.json"
       - ".github/workflows/publish-r2.yml"
       - ".github/workflows/publish-r2.mjs"
   workflow_dispatch:

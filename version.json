@@ -1,0 +1,13 @@
+{
+  "version": "2.0.0",
+  "notifyVersion": "2.0.0",
+  "configRequired": false,
+  "summary": "233 乐园双 Token 短信登录与自动续期、全渠道凭证在线检测",
+  "changelog": [
+    "重写「233 乐园」渠道登录为 233 官方主 App 手机号短信验证码 + 手动拼图滑块验证与双 Token 自动续期，彻底解决原先网页授权约 1 小时过期的问题，并移除旧版 sso.233lyly.com MITM 规则",
+    "新增全渠道登录凭证在线检测与手动续期：控制台已登录渠道右上角新增旋转刷新图标，点击可实网校验并自动续期，过期标红提示",
+    "正式启用语义化版本号（v2.0.0）与大更新提醒横幅，支持在控制台内直接弹窗查看当前版本详细更新日志"
+  ],
+  "url": "https://github.com/Naptila/netease-android",
+  "proxypinMirrorUrl": "https://dl.naptila.cc/netease/proxypin/netease-ios-all-channels.json"
+}

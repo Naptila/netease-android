@@ -22,6 +22,7 @@ const ARTIFACTS = [
     { rel: "loon/netease-ios-all-channels.plugin", contentType: "text/plain; charset=utf-8", rewriteUrls: true },
     { rel: "proxypin/netease-ios-all-channels.js", contentType: "application/javascript; charset=utf-8", rewriteUrls: false },
     { rel: "proxypin/netease-ios-all-channels.json", contentType: "application/json; charset=utf-8", rewriteUrls: true },
+    { rel: "version.json", contentType: "application/json; charset=utf-8", rewriteUrls: false },
 ];
 
 function sha256Hex(data) {
@@ -56,18 +57,39 @@ function buildPayloads() {
         let content = raw;
 
         if (art.rewriteUrls) {
-            content = raw.split(GITHUB_RAW_PREFIX).join(MIRROR_PREFIX);
-            if (content.includes(GITHUB_RAW_PREFIX)) {
-                throw new Error(`Unexpected leftover GitHub raw URL in ${art.rel}`);
-            }
-            if (!content.includes(MIRROR_PREFIX)) {
-                throw new Error(`Expected mirror URL not found in ${art.rel}`);
-            }
             if (art.rel.endsWith(".json")) {
-                JSON.parse(content);
+                const parsedJson = JSON.parse(raw);
+                if (art.rel === "proxypin/netease-ios-all-channels.json") {
+                    if (!Array.isArray(parsedJson) || parsedJson.length === 0) {
+                        throw new Error(`Expected non-empty array in ${art.rel}`);
+                    }
+                    for (const entry of parsedJson) {
+                        if (typeof entry.enabled !== "boolean" || typeof entry.name !== "string" || typeof entry.url !== "string" || typeof entry.script !== "string") {
+                            throw new Error(`Invalid ProxyPin script entry schema in ${art.rel}`);
+                        }
+                        if (typeof entry.remoteUrl === "string" && entry.remoteUrl.includes(GITHUB_RAW_PREFIX)) {
+                            entry.remoteUrl = entry.remoteUrl.split(GITHUB_RAW_PREFIX).join(MIRROR_PREFIX);
+                            purgeUrlSet.add(entry.remoteUrl);
+                        }
+                    }
+                }
+                content = JSON.stringify(parsedJson, null, 2) + "\n";
+                if (!content.includes(MIRROR_PREFIX)) {
+                    throw new Error(`Expected mirror URL not found in ${art.rel}`);
+                }
+            } else {
+                content = raw.split(GITHUB_RAW_PREFIX).join(MIRROR_PREFIX);
+                if (content.includes(GITHUB_RAW_PREFIX)) {
+                    throw new Error(`Unexpected leftover GitHub raw URL in ${art.rel}`);
+                }
+                if (!content.includes(MIRROR_PREFIX)) {
+                    throw new Error(`Expected mirror URL not found in ${art.rel}`);
+                }
+                const verMatches = content.match(new RegExp(MIRROR_PREFIX.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "[^\\s\"',\\\\]+", "g")) || [];
+                for (const u of verMatches) purgeUrlSet.add(u);
             }
-            const verMatches = content.match(new RegExp(MIRROR_PREFIX.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "[^\\s\"',]+", "g")) || [];
-            for (const u of verMatches) purgeUrlSet.add(u);
+        } else if (art.rel.endsWith(".json")) {
+            JSON.parse(content);
         }
 
         const key = R2_KEY_PREFIX + art.rel;
