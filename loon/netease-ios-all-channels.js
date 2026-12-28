@@ -48,7 +48,7 @@
     const PANEL_PATH = "/netease-panel";
     const PANEL_BASE = "https://mgbsdk.matrix.netease.com" + PANEL_PATH;
     const DEFAULT_GAME_ID = "ma75";
-    const SCRIPT_VERSION = "2.1.0";
+    const SCRIPT_VERSION = "2.1.1";
     const PLATFORM_ID = "loon";
     const PLATFORM_LABEL = "Loon";
     const VERSION_CHECK_ENDPOINTS = [
@@ -506,8 +506,8 @@
         { id: "official", name: "网易官服安卓", shortName: "官服安卓", desc: "官服安卓登录，支持原生扫码登录", auth: "none" },
         { id: "4399com", name: "4399 渠道服", shortName: "4399", desc: "Safari 网页授权", auth: "redirect" },
         { id: "bilibili_sdk", name: "B 站渠道服", shortName: "B站", desc: "B站 App 扫码登录", auth: "qr" },
-        { id: "huawei", name: "华为渠道服", shortName: "华为", desc: "华为扫码或本机网页登录", auth: "qr_web" },
-        { id: "honor_sdk", name: "荣耀渠道服", shortName: "荣耀", desc: "荣耀扫码或本机网页登录", auth: "qr_web" },
+        { id: "huawei", name: "华为渠道服", shortName: "华为", desc: "扫码或网页登录华为账号", auth: "qr_web" },
+        { id: "honor_sdk", name: "荣耀渠道服", shortName: "荣耀", desc: "扫码或网页登录荣耀账号", auth: "qr_web" },
         { id: "nearme_vivo", name: "VIVO 渠道服", shortName: "VIVO", desc: "扫码或网页登录 VIVO 账号 · 支持切换小号", auth: "redirect" },
         { id: "oppo", name: "OPPO 渠道服", shortName: "OPPO", desc: "扫码或网页登录 OPPO 欢太账号 · 支持切换小号", auth: "redirect" },
         { id: "myapp", name: "应用宝（微信）", shortName: "微信", desc: "微信扫码授权", auth: "qr_img" },
@@ -1763,7 +1763,7 @@
             qrText: String(data.content),
             webUrl: String(data.content),
             webLabel: "网页登录",
-            tip: "请使用华为手机扫码，或点下方「网页登录」",
+            tip: "请使用手机扫码登录，或点下方「网页登录」",
         };
     }
 
@@ -2197,7 +2197,7 @@
             qrText: content,
             webUrl: content,
             webLabel: "网页登录",
-            tip: "请使用荣耀手机扫码，或点下方「网页登录」",
+            tip: "请使用手机扫码登录，或点下方「网页登录」",
         };
     }
 
