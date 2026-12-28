@@ -46,7 +46,7 @@
     const PANEL_PATH = "/netease-panel";
     const PANEL_BASE = "https://mgbsdk.matrix.netease.com" + PANEL_PATH;
     const DEFAULT_GAME_ID = "ma75";
-    const SCRIPT_VERSION = "2.1.1";
+    const SCRIPT_VERSION = "2.1.2";
     const PLATFORM_ID = "quantumultx";
     const PLATFORM_LABEL = "Quantumult X";
     const VERSION_CHECK_ENDPOINTS = [
@@ -6259,13 +6259,18 @@
         const configRequired = Boolean(data.configRequired);
         const notDismissed = !dismissed || compareSemver(notifyVer, dismissed) > 0;
         const jsOutdated = Boolean(notifyVer && compareSemver(notifyVer, SCRIPT_VERSION) > 0);
+        const latestOutdated = Boolean(latestVer && compareSemver(latestVer, SCRIPT_VERSION) > 0);
         const proxypinConfigNotice = Boolean(
             PLATFORM_ID === "proxypin" &&
             configRequired &&
             notifyVer &&
             compareSemver(notifyVer, prevSeen) > 0
         );
-        const hasUpdate = Boolean(notDismissed && (jsOutdated || proxypinConfigNotice));
+        const hasUpdate = Boolean(
+            force
+                ? (latestOutdated || proxypinConfigNotice)
+                : (notDismissed && (jsOutdated || proxypinConfigNotice))
+        );
         if (!hasUpdate && compareSemver(SCRIPT_VERSION, prevSeen) > 0) {
             state.lastSeenVersion = SCRIPT_VERSION;
             saveState(state);
@@ -7371,7 +7376,7 @@ select,input{padding:8px 10px;border-radius:8px;border:1px solid var(--border);f
   <div class="tabs" id="gameTabs"></div>
   <div id="updBar" class="upd"></div>
   <div id="list"><div class="card" style="text-align:center;color:var(--muted);font-size:13px">加载中...</div></div>
-  <div class="foot">切换模式或账号后，在游戏内重新登录或重开生效；第三方渠道服请点「渠道服秒登(扫码)」或「扫码登录」。<div class="fver"><span>v${SCRIPT_VERSION} · ${PLATFORM_LABEL}</span><span>·</span><button type="button" class="fver-btn" onclick="openChangelog()">更新日志</button></div></div>
+  <div class="foot">切换模式或账号后，在游戏内重新登录或重开生效；第三方渠道服请点「渠道服秒登(扫码)」或「扫码登录」。<div class="fver"><span>v${SCRIPT_VERSION} · ${PLATFORM_LABEL}</span><span>·</span><button type="button" class="fver-btn" onclick="openChangelog()">更新日志</button><span>·</span><button type="button" class="fver-btn" id="chkUpdBtn" onclick="checkUpdate(true)">检查更新</button></div></div>
 </div>
 <div class="modal" id="qrModal"><div class="mbox">
   <div class="title" id="qrTitle">扫码登录</div>
@@ -7941,20 +7946,29 @@ async function ucSubmit(){
   const ph=document.getElementById("ucPhone");
   if(ph)ph.addEventListener("input",()=>{if(activeSmsCh==="m233"&&m233Cap&&!ucCdTimer){const b=document.getElementById("ucSendBtn");if(b)b.disabled=false;}});
 })();
-let lastUpdateInfo=null;
-async function checkUpdate(){
+let lastUpdateInfo=null,checkingUpdate=false;
+async function checkUpdate(force){
+  if(force&&checkingUpdate)return;
+  const btn=force?document.getElementById("chkUpdBtn"):null;
+  if(force){checkingUpdate=true;if(btn){btn.disabled=true;btn.textContent="检查中...";}toast("正在检查更新...");}
   try{
-    const r=await api("check_update");
+    const r=await api(force?"check_update?force=1":"check_update");
     if(r&&r.ok){lastUpdateInfo=r;const mb=document.getElementById("clMirrorBtn");if(mb&&r.mirrorUrl)mb.href=r.mirrorUrl;}
     const el=document.getElementById("updBar");
-    if(!el||!r||!r.hasUpdate)return;
+    if(!r||!r.ok){if(force)toast("检查更新失败，请稍后重试");return;}
+    if(!r.hasUpdate){
+      if(el)el.style.display="none";
+      if(force)toast(r.version?("已是最新版本 (v"+(r.currentVersion||r.version)+")"):"检查更新失败，请稍后重试");
+      return;
+    }
+    if(!el)return;
     const tip=r.proxypinReimport
       ?"本次更新涉及抓包规则变更，ProxyPin 请重新下载并导入配置"
       :(r.configRequired
         ?"本次更新涉及规则变更，请在客户端内点击更新模块/插件"
         :(r.platform==="proxypin"?"请在 ProxyPin 中刷新脚本或重新导入配置":"请在客户端内点击更新模块/插件"));
     const desc=(r.summary?r.summary+" · ":"")+tip;
-    el.innerHTML='<div class="upd-h"><span class="upd-t">发现重要更新 v'+esc(r.version||r.notifyVersion)+'</span></div>'+
+    el.innerHTML='<div class="upd-h"><span class="upd-t">发现新版本 v'+esc(r.version||r.notifyVersion)+'</span></div>'+
       '<div class="upd-d">'+esc(desc)+'</div>'+
       '<div class="upd-a"><button type="button" class="sm primary" id="updLogBtn">更新日志</button>'+
       (r.mirrorUrl?'<a class="btn sm ghost" href="'+esc(r.mirrorUrl)+'" target="_blank" rel="noopener noreferrer">镜像下载 ↗</a>':'')+
@@ -7968,7 +7982,9 @@ async function checkUpdate(){
       el.style.display="none";
       api("dismiss_update?v="+encodeURIComponent(r.notifyVersion||r.version||"")).catch(()=>{});
     });
-  }catch(_){}
+    if(force){toast("发现新版本 v"+(r.version||r.notifyVersion));el.scrollIntoView({behavior:"smooth",block:"nearest"});}
+  }catch(_){if(force)toast("检查更新失败，请稍后重试");}
+  finally{if(force){checkingUpdate=false;if(btn){btn.disabled=false;btn.textContent="检查更新";}}}
 }
 function renderUpdateNotes(r){
   const ver=r&&(r.version||r.notifyVersion||r.currentVersion)||"";

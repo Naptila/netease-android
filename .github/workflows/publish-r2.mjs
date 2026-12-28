@@ -47,9 +47,27 @@ function formatAmzDates(date = new Date()) {
     return { amzDate: iso, dateStamp: iso.slice(0, 8) };
 }
 
+function collectRecentSemvers(maxCount = 5) {
+    const out = [];
+    const seen = new Set();
+    try {
+        const md = fs.readFileSync(path.join(REPO_ROOT, "CHANGELOG.md"), "utf8");
+        const re = /^##\s+v(\d+\.\d+\.\d+)\b/gm;
+        let m;
+        while ((m = re.exec(md)) !== null && out.length < maxCount) {
+            if (!seen.has(m[1])) {
+                seen.add(m[1]);
+                out.push(m[1]);
+            }
+        }
+    } catch (_) {}
+    return out;
+}
+
 function buildPayloads() {
     const items = [];
     const purgeUrlSet = new Set();
+    const recentVers = collectRecentSemvers(5);
 
     for (const art of ARTIFACTS) {
         const absPath = path.join(REPO_ROOT, art.rel);
@@ -95,6 +113,11 @@ function buildPayloads() {
         const key = R2_KEY_PREFIX + art.rel;
         const body = Buffer.from(content, "utf8");
         purgeUrlSet.add(MIRROR_PREFIX + art.rel);
+        if (art.rel.endsWith(".js")) {
+            for (const ver of recentVers) {
+                purgeUrlSet.add(`${MIRROR_PREFIX}${art.rel}?v=${ver}`);
+            }
+        }
         items.push({ ...art, key, body });
     }
 
