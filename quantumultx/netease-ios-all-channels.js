@@ -46,7 +46,7 @@
     const PANEL_PATH = "/netease-panel";
     const PANEL_BASE = "https://mgbsdk.matrix.netease.com" + PANEL_PATH;
     const DEFAULT_GAME_ID = "ma75";
-    const SCRIPT_VERSION = "2.1.2";
+    const SCRIPT_VERSION = "2.1.3";
     const PLATFORM_ID = "quantumultx";
     const PLATFORM_LABEL = "Quantumult X";
     const VERSION_CHECK_ENDPOINTS = [
@@ -6193,13 +6193,27 @@
         if (typeof setTimeout !== "function" || !(timeoutMs > 0)) return p;
         return new Promise((resolve, reject) => {
             let settled = false;
-            const t = setTimeout(() => {
-                if (!settled) { settled = true; reject(new Error("timeout")); }
-            }, timeoutMs);
+            let t = null;
+            try {
+                t = setTimeout(() => {
+                    if (!settled) { settled = true; reject(new Error("timeout")); }
+                }, timeoutMs);
+            } catch (_) {
+                p.then(resolve, reject);
+                return;
+            }
             p.then((v) => {
-                if (!settled) { settled = true; clearTimeout(t); resolve(v); }
+                if (!settled) {
+                    settled = true;
+                    try { if (typeof clearTimeout === "function" && t !== null && t !== undefined) clearTimeout(t); } catch (_) {}
+                    resolve(v);
+                }
             }, (e) => {
-                if (!settled) { settled = true; clearTimeout(t); reject(e); }
+                if (!settled) {
+                    settled = true;
+                    try { if (typeof clearTimeout === "function" && t !== null && t !== undefined) clearTimeout(t); } catch (_) {}
+                    reject(e);
+                }
             });
         });
     }
@@ -7946,13 +7960,27 @@ async function ucSubmit(){
   const ph=document.getElementById("ucPhone");
   if(ph)ph.addEventListener("input",()=>{if(activeSmsCh==="m233"&&m233Cap&&!ucCdTimer){const b=document.getElementById("ucSendBtn");if(b)b.disabled=false;}});
 })();
-let lastUpdateInfo=null,checkingUpdate=false;
+let lastUpdateInfo=null,checkingUpdate=false,updateReqPromise=null;
+function fetchUpdateApi(force){
+  if(!force&&updateReqPromise)return updateReqPromise;
+  let ctrl=null,tm=null;
+  if(typeof AbortController!=="undefined"){
+    ctrl=new AbortController();
+    tm=setTimeout(()=>{try{ctrl.abort();}catch(_){}},8000);
+  }
+  const p=api(force?"check_update?force=1":"check_update",ctrl?{signal:ctrl.signal}:undefined).finally(()=>{
+    if(tm)clearTimeout(tm);
+    if(updateReqPromise===p)updateReqPromise=null;
+  });
+  updateReqPromise=p;
+  return p;
+}
 async function checkUpdate(force){
   if(force&&checkingUpdate)return;
   const btn=force?document.getElementById("chkUpdBtn"):null;
   if(force){checkingUpdate=true;if(btn){btn.disabled=true;btn.textContent="检查中...";}toast("正在检查更新...");}
   try{
-    const r=await api(force?"check_update?force=1":"check_update");
+    const r=await fetchUpdateApi(Boolean(force));
     if(r&&r.ok){lastUpdateInfo=r;const mb=document.getElementById("clMirrorBtn");if(mb&&r.mirrorUrl)mb.href=r.mirrorUrl;}
     const el=document.getElementById("updBar");
     if(!r||!r.ok){if(force)toast("检查更新失败，请稍后重试");return;}
@@ -8010,7 +8038,7 @@ async function openChangelog(){
   }
   body.innerHTML='<div class="cl-empty">正在加载更新日志...</div>';
   try{
-    const r=await api("check_update?force=1");
+    const r=await (updateReqPromise||fetchUpdateApi(true));
     if(r&&r.ok){
       lastUpdateInfo=r;
       body.innerHTML=renderUpdateNotes(r);
@@ -8018,7 +8046,7 @@ async function openChangelog(){
       body.innerHTML='<div class="cl-empty">暂无法获取更新日志，请稍后重试</div>';
     }
   }catch(e){
-    body.innerHTML='<div class="cl-empty">加载异常：'+esc(String(e))+'</div>';
+    body.innerHTML='<div class="cl-empty">加载超时或失败，请稍后重试</div>';
   }
 }
 function closeChangelog(){const m=document.getElementById("clModal");if(m)m.classList.remove("open");}
