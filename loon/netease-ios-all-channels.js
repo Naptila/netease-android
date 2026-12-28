@@ -48,7 +48,7 @@
     const PANEL_PATH = "/netease-panel";
     const PANEL_BASE = "https://mgbsdk.matrix.netease.com" + PANEL_PATH;
     const DEFAULT_GAME_ID = "ma75";
-    const SCRIPT_VERSION = "2.1.3";
+    const SCRIPT_VERSION = "2.1.4";
     const PLATFORM_ID = "loon";
     const PLATFORM_LABEL = "Loon";
     const VERSION_CHECK_ENDPOINTS = [
@@ -6357,7 +6357,8 @@
             !force &&
             isPlainObject(state.updateCache) &&
             isPlainObject(state.updateCache.data) &&
-            now - Number(state.updateCache.checkedAt || 0) < UPDATE_CHECK_TTL_MS
+            now - Number(state.updateCache.checkedAt || 0) < UPDATE_CHECK_TTL_MS &&
+            compareSemver(SCRIPT_VERSION, state.updateCache.data.version) <= 0
         ) {
             data = state.updateCache.data;
         } else {
