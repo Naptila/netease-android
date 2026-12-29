@@ -48,7 +48,7 @@
     const PANEL_PATH = "/netease-panel";
     const PANEL_BASE = "https://mgbsdk.matrix.netease.com" + PANEL_PATH;
     const DEFAULT_GAME_ID = "ma75";
-    const SCRIPT_VERSION = "2.1.5";
+    const SCRIPT_VERSION = "2.1.6";
     const PLATFORM_ID = "loon";
     const PLATFORM_LABEL = "Loon";
     const VERSION_CHECK_ENDPOINTS = [
@@ -1772,6 +1772,9 @@
         const game = getGame(gid);
         const gs = getGameState(state, gid);
         const p = gs.pendingQr.huawei;
+        if (p && p.done && Date.now() - Number(p.completedAt || 0) < 60000) {
+            return { status: "ok", nick: String(p.nick || "") };
+        }
         if (!p || !p.qrToken) return { status: "expired", msg: "请先生成二维码" };
         const url = CHANNEL_COMMON.huawei.qrHost + "/DimensionalCode/async?Version=" + CHANNEL_COMMON.huawei.ver +
             "&cVersion=HwID_5.3.0.312&blackScreen=0&appBrand=HUAWEI";
@@ -1779,10 +1782,16 @@
         p.cookies = res.cookies;
         let scan = {};
         try { scan = JSON.parse(res.body || "{}"); } catch (_) {}
+        const rc = String(scan.resultCode !== undefined ? scan.resultCode : "0");
+        if (rc === "103000201") {
+            delete gs.pendingQr.huawei;
+            saveState(state);
+            return { status: "expired", msg: "二维码已过期" };
+        }
         if (!scan.userID) {
             gs.pendingQr.huawei = p;
             saveState(state);
-            return { status: "pending", code: scan.resultCode };
+            return { status: rc === "103000202" ? "scanned" : "pending", code: rc };
         }
 
         const dev = ensureHuaweiDevice(state, gid);
@@ -1820,7 +1829,7 @@
             expiredTime: 0,
             updatedAt: Date.now(),
         });
-        delete gs.pendingQr.huawei;
+        gs.pendingQr.huawei = { done: true, nick, completedAt: Date.now() };
         gs.activeMode = "huawei";
         saveState(state);
         notify((game ? game.name : gid) + " 华为 登录成功", nick, "已切换当前模式为华为");
@@ -2229,11 +2238,21 @@
             cred.unionToken = sessionData.unionToken;
             if (sessionData.displayName) cred.nick = sessionData.displayName;
             saveChannelCred(gs, "honor_sdk", cred);
-            delete gs.pendingQr.honor_sdk;
+            gs.pendingQr.honor_sdk = { done: true, nick: cred.nick, completedAt: Date.now() };
             gs.activeMode = "honor_sdk";
             saveState(state);
             notify((game ? game.name : gid) + " 荣耀 登录成功", cred.nick, "已切换当前模式为荣耀");
             return { status: "ok", nick: cred.nick };
+        }
+        if (p.done && Date.now() - Number(p.completedAt || 0) < 60000) {
+            return { status: "ok", nick: String(p.nick || "") };
+        }
+        if (p.stage === "grant" && Date.now() - Number(p.grantAt || 0) < 300000) {
+            return {
+                status: "need_grant",
+                msg: "该账号尚未授权此游戏",
+                tip: "请确认未登错账号或选错渠道（如华为服）",
+            };
         }
         if (!p.qrToken) return { status: "expired", msg: "请先生成二维码" };
         const hc = CHANNEL_COMMON.honor;
@@ -2305,7 +2324,7 @@
         cred.unionToken = sessionData.unionToken;
         if (sessionData.displayName) cred.nick = sessionData.displayName;
         saveChannelCred(gs, "honor_sdk", cred);
-        delete gs.pendingQr.honor_sdk;
+        gs.pendingQr.honor_sdk = { done: true, nick: cred.nick, completedAt: Date.now() };
         gs.activeMode = "honor_sdk";
         saveState(state);
         notify((game ? game.name : gid) + " 荣耀 登录成功", cred.nick, "已切换当前模式为荣耀");
@@ -7795,7 +7814,7 @@ const PANEL_PREFIX="${PANEL_PATH}";
 let curGame=(new URLSearchParams(location.search)).get("game")||"";
 let curGameName="当前游戏";
 let curSelCh="",lastState=null;
-let pollTimer=null,activeQrCh=null,polling=false,pollAbort=null,pollSeq=0,qrDone=true,lastResumeAt=0,toastTimer=null;
+let pollTimer=null,activeQrCh=null,polling=false,pollAbort=null,pollStartedAt=0,pollSeq=0,qrDone=true,lastResumeAt=0,toastTimer=null;
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
 function toast(m){const t=document.getElementById("toast");t.textContent=m;t.style.display="block";if(toastTimer)clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.display="none",2200);}
 function withGame(p){if(!curGame)return p;return p+(p.indexOf("?")>=0?"&":"?")+"game="+encodeURIComponent(curGame);}
@@ -7999,12 +8018,13 @@ async function openQr(ch,name){
 async function pollLoop(){
   if(!activeQrCh||qrDone||polling)return;
   const ch=activeQrCh,seq=++pollSeq;
-  polling=true;
+  const isLong=ch==="huawei"||ch==="honor_sdk";
+  polling=true;pollStartedAt=Date.now();
   let ctrl=null,tm=null;
   try{
     if(typeof AbortController!=="undefined"){
       ctrl=new AbortController();pollAbort=ctrl;
-      tm=setTimeout(()=>{try{ctrl.abort();}catch(_){}},10000);
+      tm=setTimeout(()=>{try{ctrl.abort();}catch(_){}},isLong?22000:10000);
     }
     const r=await api("qr/poll?ch="+encodeURIComponent(ch),ctrl?{signal:ctrl.signal}:undefined);
     if(activeQrCh!==ch||pollSeq!==seq)return;
@@ -8026,20 +8046,22 @@ async function pollLoop(){
       qrDone=true;
       document.getElementById("qrStatus").textContent=r.msg||"登录失败或已过期";return;
     }
-    pollTimer=setTimeout(pollLoop,(ch==="myapp"||ch==="myapp_qq")?1200:1800);
+    pollTimer=setTimeout(pollLoop,(ch==="myapp"||ch==="myapp_qq")?1200:(isLong?600:1800));
   }catch(e){
     if(activeQrCh===ch&&pollSeq===seq&&!qrDone)pollTimer=setTimeout(pollLoop,2000);
   }finally{
     if(tm)clearTimeout(tm);
-    if(pollSeq===seq){polling=false;pollAbort=null;}
+    if(pollSeq===seq){polling=false;pollAbort=null;pollStartedAt=0;}
   }
 }
 function resumeQrPoll(){
   if(!activeQrCh||qrDone||document.hidden)return;
   const now=Date.now();if(now-lastResumeAt<300)return;lastResumeAt=now;
+  const isLong=activeQrCh==="huawei"||activeQrCh==="honor_sdk";
+  if(polling&&isLong&&pollStartedAt&&now-pollStartedAt<12000)return;
   if(pollTimer){clearTimeout(pollTimer);pollTimer=null;}
   if(pollAbort){try{pollAbort.abort();}catch(_){}pollAbort=null;}
-  polling=false;pollLoop();
+  polling=false;pollStartedAt=0;pollLoop();
 }
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)resumeQrPoll();});
 window.addEventListener("pageshow",resumeQrPoll);
@@ -8065,7 +8087,7 @@ async function confirmQrGrant(){
     document.getElementById("qrStatus").textContent="请求异常："+e;
   }
 }
-function closeQr(){activeQrCh=null;qrDone=true;pollSeq++;polling=false;if(pollTimer){clearTimeout(pollTimer);pollTimer=null;}if(pollAbort){try{pollAbort.abort();}catch(_){}pollAbort=null;}document.getElementById("qrModal").classList.remove("open");}
+function closeQr(){activeQrCh=null;qrDone=true;pollSeq++;polling=false;pollStartedAt=0;if(pollTimer){clearTimeout(pollTimer);pollTimer=null;}if(pollAbort){try{pollAbort.abort();}catch(_){}pollAbort=null;}document.getElementById("qrModal").classList.remove("open");}
 let ucCdTimer=null,activeSmsCh="uc_platform",activeSmsName="九游";
 let m233Cap=null,m233CapBusy=false,m233CapTimer=null,m233Drag=null;
 function m233SetSlider(frac){
