@@ -7531,6 +7531,8 @@ body{margin:0;padding:12px 12px 24px;font-family:-apple-system,BlinkMacSystemFon
 .links{display:flex;align-items:center;gap:6px;flex-shrink:0}
 .gh{font-size:12px;font-weight:600;color:var(--accent);text-decoration:none;background:#e8efff;padding:4px 10px;border-radius:999px;white-space:nowrap}
 .bili{font-size:12px;font-weight:600;color:#e85382;text-decoration:none;background:#ffeef3;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.game-loading{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+@media (prefers-reduced-motion:no-preference){.game-loading:before{content:"";width:12px;height:12px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:vspin .85s linear infinite}}
 .tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
 .tab{appearance:none;border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:999px;padding:6px 11px;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:5px;line-height:1.2}
 .tab.active{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -7650,6 +7652,9 @@ select,input{padding:8px 10px;border-radius:8px;border:1px solid var(--border);f
   </div>
   <div class="tabs" id="gameTabs"></div>
   <div id="updBar" class="upd"></div>
+  <div class="card" id="loadError" role="alert" hidden>
+    <span id="loadMessage"></span> <button type="button" class="sm ghost" id="retryLoad">重试</button>
+  </div>
   <div id="list"><div class="card" style="text-align:center;color:var(--muted);font-size:13px">加载中...</div></div>
   <div class="foot">切换模式或账号后，在游戏内重新登录或重开生效；第三方渠道服请点「渠道服秒登(扫码)」或「扫码登录」。<div class="fver"><span>v${SCRIPT_VERSION} · ${PLATFORM_LABEL}</span><span>·</span><button type="button" class="fver-btn" onclick="openChangelog()">更新日志</button><span>·</span><button type="button" class="fver-btn" id="chkUpdBtn" onclick="checkUpdate(true)">检查更新</button></div></div>
 </div>
@@ -7795,16 +7800,17 @@ const PANEL_PREFIX="${PANEL_PATH}";
 let curGame=(new URLSearchParams(location.search)).get("game")||"";
 let curGameName="当前游戏";
 let curSelCh="",lastState=null;
+let pendingGame="",refreshSeq=0;
 let pollTimer=null,activeQrCh=null,polling=false,pollAbort=null,pollSeq=0,qrDone=true,lastResumeAt=0,toastTimer=null;
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
 function toast(m){const t=document.getElementById("toast");t.textContent=m;t.style.display="block";if(toastTimer)clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.display="none",2200);}
-function withGame(p){if(!curGame)return p;return p+(p.indexOf("?")>=0?"&":"?")+"game="+encodeURIComponent(curGame);}
+function withGame(p,game=curGame){if(!game)return p;return p+(p.indexOf("?")>=0?"&":"?")+"game="+encodeURIComponent(game);}
 let verifyingKey="";const verifyState={};
 function vKey(ch,aid){return curGame+":"+ch+":"+(aid||"");}
 function clearVerifyChannel(ch){const p=curGame+":"+ch+":";for(const k of Object.keys(verifyState)){if(k.indexOf(p)===0)delete verifyState[k];}}
-async function api(p,opt){const r=await fetch(PANEL_PREFIX+"/api/"+withGame(p),opt);return r.json();}
+async function api(p,opt,game=curGame){const r=await fetch(PANEL_PREFIX+"/api/"+withGame(p,game),opt);return r.json();}
 function renderAll(st){
-  if(!st)return;
+  if(!st||pendingGame)return;
   lastState=st;
   curGame=st.gameId||curGame;
   curGameName=st.gameName||curGame||"当前游戏";
@@ -7901,18 +7907,48 @@ function renderAll(st){
   }
   document.getElementById("list").innerHTML=html;
 }
-async function refresh(){
-  const st=await api("status");
-  renderAll(st);
+async function refresh(target){
+  // A background refresh must not supersede an explicit tab switch.
+  if(pendingGame&&!target)return;
+  const seq=++refreshSeq;
+  const list=document.getElementById("list"),error=document.getElementById("loadError");
+  error.hidden=true;
+  if(target){
+    pendingGame=target;
+    list.innerHTML='<div class="card game-loading" role="status">正在切换游戏…</div>';
+  }
+  const ctrl=typeof AbortController!=="undefined"?new AbortController():null;
+  const timer=ctrl?setTimeout(()=>ctrl.abort(),10000):null;
+  try{
+    const st=await api("status",ctrl?{signal:ctrl.signal}:undefined,target||curGame);
+    if(seq!==refreshSeq)return;
+    if(!st||!st.gameId||!Array.isArray(st.modes)||(target&&st.gameId!==target))throw new Error("invalid_status");
+    pendingGame="";
+    if(target&&target!==curGame)curSelCh="";
+    renderAll(st);
+    if(target){
+      try{history.replaceState(null,"",PANEL_PREFIX+"?game="+encodeURIComponent(st.gameId));}catch(_){}
+    }
+  }catch(_){
+    if(seq!==refreshSeq)return;
+    pendingGame="";
+    if(lastState)renderAll(lastState);
+    else list.innerHTML="";
+    document.getElementById("loadMessage").textContent=target?"切换游戏失败，已保留原页面。":"加载失败，请重试。";
+    document.getElementById("retryLoad").onclick=()=>refresh(target);
+    error.hidden=false;
+  }finally{
+    if(timer!==null)clearTimeout(timer);
+  }
 }
 document.getElementById("gameTabs").addEventListener("click",e=>{
   const b=e.target.closest("button[data-game]");if(!b)return;
-  const g=b.dataset.game;if(!g||g===curGame)return;
-  closeQr();closeUc();curGame=g;curSelCh="";
-  try{history.replaceState(null,"",PANEL_PREFIX+"?game="+encodeURIComponent(g));}catch(_){}
-  refresh();
+  const g=b.dataset.game;if(!g||g===(pendingGame||curGame))return;
+  closeQr();closeUc();
+  refresh(g);
 });
 document.getElementById("list").addEventListener("click",e=>{
+  if(pendingGame)return;
   const b=e.target.closest("[data-act]");if(!b)return;
   const act=b.dataset.act,id=b.dataset.id;
   if(act==="mode")setMode(id);
@@ -7924,6 +7960,7 @@ document.getElementById("list").addEventListener("click",e=>{
   else if(act==="sms"||act==="uc")openUc(id||"uc_platform",b.dataset.name||"");
 });
 document.getElementById("list").addEventListener("change",async e=>{
+  if(pendingGame)return;
   if(e.target&&e.target.id==="qrRemToggle"){
     const on=e.target.checked;
     const r=await api("qr_remember?on="+(on?"1":"0"));
@@ -7938,7 +7975,18 @@ document.getElementById("list").addEventListener("change",async e=>{
   else if(s.dataset.act==="oppo_sub")selectOppoSub(s.value);
   else if(s.dataset.act==="uc_sub")selectUcSub(s.value);
 });
-async function setMode(id){await api("mode?id="+encodeURIComponent(id));toast("已切换，请重新登录 "+curGameName);refresh();}
+async function setMode(id){
+  const game=curGame;
+  try{
+    const r=await api("mode?id="+encodeURIComponent(id));
+    if(pendingGame||curGame!==game)return;
+    if(!r||!r.ok){toast("切换模式失败，请重试");return;}
+    toast("已切换，请重新登录 "+curGameName);
+    refresh();
+  }catch(_){
+    if(!pendingGame&&curGame===game)toast("切换模式失败，请重试");
+  }
+}
 async function selectAccount(ch,aid){const r=await api("account/select?ch="+encodeURIComponent(ch)+"&aid="+encodeURIComponent(aid));if(r.ok){curSelCh=ch;toast("已切换账号，请重新登录 "+curGameName);}else toast("切换失败");refresh();}
 async function removeAccount(ch,aid){const r=await api("account/remove?ch="+encodeURIComponent(ch)+"&aid="+encodeURIComponent(aid));if(r.ok)delete verifyState[vKey(ch,aid)];toast(r.ok?"已移除账号":"移除失败");refresh();}
 async function verifyChannel(ch,aid,name){
