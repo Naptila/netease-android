@@ -7332,6 +7332,14 @@ body{margin:0;padding:12px 12px 24px;font-family:-apple-system,BlinkMacSystemFon
 .asel{flex:1;min-width:0;height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--border);background:var(--soft);color:var(--text);font-size:13px;font-weight:600}
 .asel.on{border-color:var(--accent);background:var(--accent-bg);color:var(--accent)}
 .abar .usebtn{flex:0 0 auto;height:36px;padding:0 11px;font-size:12px;border-radius:10px;white-space:nowrap}
+.abar .note-btn{flex:none;height:36px;padding:0 9px;font-size:12px;color:var(--accent);background:var(--accent-bg)}
+.account-dialog:not([open]){display:none}
+dialog.account-dialog{width:calc(100% - 32px);margin:auto;color:var(--text);border:1px solid var(--border);overflow-wrap:anywhere}
+.account-dialog::backdrop{background:rgba(0,0,0,.5)}
+.account-dialog .account-info{margin:12px 0;font-size:14px;line-height:1.6;white-space:pre-line}
+.account-dialog input{width:100%;font-size:16px}
+.account-dialog .btns{justify-content:center}
+.account-dialog button{min-width:88px;min-height:40px}
 .abar .adel{width:34px;height:36px;flex:0 0 34px;border:1px solid var(--border);border-radius:10px;background:var(--soft)}
 .subrow{margin-top:7px}
 .alist{display:flex;flex-direction:column;gap:6px}
@@ -7446,6 +7454,18 @@ select,input{padding:8px 10px;border-radius:8px;border:1px solid var(--border);f
   </div>
   <div class="status" id="ucStatus"></div>
 </div></div>
+<dialog id="accountDialog" class="mbox account-dialog" aria-labelledby="accountTitle" aria-describedby="accountInfo accountHint">
+  <form id="accountForm">
+    <div class="title" id="accountTitle"></div>
+    <div class="account-info" id="accountInfo"></div>
+    <input id="accountNote" type="text" autocomplete="off" maxlength="32" aria-label="账号备注" placeholder="例如：跑图小号">
+    <div class="tip" id="accountHint"></div>
+    <div class="btns">
+      <button type="button" class="ghost" id="accountCancel">取消</button>
+      <button type="submit" id="accountSubmit"></button>
+    </div>
+  </form>
+</dialog>
 <div class="modal" id="clModal"><div class="mbox cl-box">
   <div class="title">更新日志</div>
   <div class="cl-body" id="clBody"><div class="cl-empty">加载中...</div></div>
@@ -7584,7 +7604,8 @@ function renderAll(st){
     return '<button type="button" class="off-btn'+on+'" data-act="mode" data-id="'+esc(m.id)+'"><span>'+esc(m.shortName||m.name)+'</span><span class="off-tag">'+(m.active?'当前':'切换')+'</span></button>';
   }).join("")+'</div>';
   if(activeCh){
-    html+='<div class="act-bar" data-act="focus_ch" data-id="'+esc(activeCh.id)+'"><span class="ab-txt">当前生效：'+esc(activeCh.shortName||activeCh.name)+(activeCh.nick?' · '+esc(activeCh.nick):'')+'</span><span class="ab-go">查看</span></div>';
+    const label=accountLabel(activeCh.id,activeCh.activeAccountId,activeCh.nick);
+    html+='<div class="act-bar" data-act="focus_ch" data-id="'+esc(activeCh.id)+'"><span class="ab-txt">当前生效：'+esc(activeCh.shortName||activeCh.name)+(label?' · '+esc(label):'')+'</span><span class="ab-go">查看</span></div>';
   }
   html+='<div class="div"></div>';
   html+='<div class="opt"><div><div class="ot">记住扫码账号</div><div class="od">通用扫码登录免重复扫码</div></div><label class="sw"><input type="checkbox" id="qrRemToggle"'+(st.qrRemember?' checked':'')+'><span></span></label></div>';
@@ -7636,10 +7657,11 @@ function renderAll(st){
           accts.map(a=>{
             const isSel=a.id===curAid;
             const mark=(selCh.active&&isSel)?' (生效中)':'';
-            return '<option value="'+esc(a.id)+'"'+(isSel?' selected':'')+'>'+esc(a.nick||a.id)+mark+'</option>';
+            return '<option value="'+esc(a.id)+'"'+(isSel?' selected':'')+'>'+esc(accountLabel(selCh.id,a.id,a.nick||a.id))+mark+'</option>';
           }).join("")+'</select>'+
           (selCh.active?'':'<button type="button" class="usebtn primary" data-act="pick_acct" data-ch="'+esc(selCh.id)+'" data-aid="'+esc(curAid)+'">启用</button>')+
-          '<button type="button" class="adel" title="移除当前账号" data-act="del_acct" data-ch="'+esc(selCh.id)+'" data-aid="'+esc(curAid)+'">&times;</button></div>';
+          '<button type="button" class="note-btn" data-act="edit_note" data-ch="'+esc(selCh.id)+'" data-aid="'+esc(curAid)+'">备注</button>'+
+          '<button type="button" class="adel" title="移除当前账号" aria-label="移除当前账号" data-act="del_acct" data-ch="'+esc(selCh.id)+'" data-aid="'+esc(curAid)+'">&times;</button></div>';
         if(curAcct&&(selCh.id==="nearme_vivo"||selCh.id==="oppo"||selCh.id==="uc_platform")&&Array.isArray(curAcct.subAccounts)&&curAcct.subAccounts.length>1){
           const subAct=selCh.id==="oppo"?"oppo_sub":(selCh.id==="uc_platform"?"uc_sub":"vivo_sub");
           html+='<div class="subrow"><select class="subsel" data-act="'+subAct+'">'+
@@ -7670,7 +7692,7 @@ document.getElementById("list").addEventListener("click",e=>{
   if(act==="mode")setMode(id);
   else if(act==="focus_ch"){if(id){curSelCh=id;renderAll(lastState);}}
   else if(act==="pick_acct")selectAccount(b.dataset.ch,b.dataset.aid);
-  else if(act==="del_acct")removeAccount(b.dataset.ch,b.dataset.aid);
+  else if(act==="edit_note"||act==="del_acct")openAccountDialog(b.dataset.ch,b.dataset.aid,act==="del_acct");
   else if(act==="verify")verifyChannel(b.dataset.ch,b.dataset.aid,b.dataset.name||b.dataset.ch);
   else if(act==="qr")openQr(id,b.dataset.name||id);
   else if(act==="sms"||act==="uc")openUc(id||"uc_platform",b.dataset.name||"");
@@ -7692,7 +7714,82 @@ document.getElementById("list").addEventListener("change",async e=>{
 });
 async function setMode(id){await api("mode?id="+encodeURIComponent(id));toast("已切换，请重新登录 "+curGameName);refresh();}
 async function selectAccount(ch,aid){const r=await api("account/select?ch="+encodeURIComponent(ch)+"&aid="+encodeURIComponent(aid));if(r.ok){curSelCh=ch;toast("已切换账号，请重新登录 "+curGameName);}else toast("切换失败");refresh();}
-async function removeAccount(ch,aid){const r=await api("account/remove?ch="+encodeURIComponent(ch)+"&aid="+encodeURIComponent(aid));if(r.ok)delete verifyState[vKey(ch,aid)];toast(r.ok?"已移除账号":"移除失败");refresh();}
+function noteKey(ch,aid){
+  return "netease-panel:note:"+JSON.stringify([lastState.platform,lastState.gameId,ch,aid]);
+}
+function readNote(key){
+  try{return localStorage.getItem(key)||"";}catch(_){return "";}
+}
+function accountLabel(ch,aid,nick){
+  const note=aid?readNote(noteKey(ch,aid)):"";
+  return note&&nick?note+" · "+nick:note||nick;
+}
+let removingKey="";
+function openAccountDialog(ch,aid,remove){
+  const mode=lastState.modes.find(m=>m.id===ch);
+  const account=mode&&Array.isArray(mode.accounts)&&mode.accounts.find(a=>a.id===aid);
+  function matchesSelection(){
+    const select=document.querySelector("#list .asel");
+    return select&&select.dataset.ch===ch&&select.value===aid&&curGame===game&&lastState.gameId===game;
+  }
+  const game=curGame,key=noteKey(ch,aid),note=readNote(key);
+  if(!account||!matchesSelection()){toast("页面已变化，请重试");return;}
+  if(removingKey===key){toast("正在移除该账号，请稍候");return;}
+  const dialog=document.getElementById("accountDialog"),input=document.getElementById("accountNote");
+  const cancel=document.getElementById("accountCancel"),submit=document.getElementById("accountSubmit");
+  const title=remove?"确认移除账号？":"账号备注";
+  const info=curGameName+" · "+mode.name+"\\n"+(remove&&note?note+" · ":"")+(account.nick||aid);
+  const hint=remove
+    ?"仅移除本地记录和备注，不会删除游戏账号。再次使用需重新登录。"+(mode.active&&mode.accounts.length===1?"移除后将切回 iOS 官服。":"")
+    :"仅保存在当前浏览器，留空保存可清除备注。";
+  function apply(value){
+    if(!matchesSelection()){toast("页面已变化，请重试");return;}
+    if(remove){removeAccount(ch,aid,key);return;}
+    const text=value.trim();
+    try{
+      if(text)localStorage.setItem(key,text);
+      else localStorage.removeItem(key);
+    }catch(_){toast("无法保存备注，请检查浏览器存储权限");return;}
+    renderAll(lastState);
+    toast(text?"备注已保存":"备注已清除");
+  }
+  if(typeof dialog.showModal!=="function"){
+    const message=[title,info,hint].join("\\n");
+    if(remove){if(confirm(message))apply("");}
+    else{const value=prompt(message,note);if(value!==null)apply(value);}
+    return;
+  }
+  document.getElementById("accountTitle").textContent=title;
+  document.getElementById("accountInfo").textContent=info;
+  document.getElementById("accountHint").textContent=hint;
+  input.hidden=remove;
+  input.disabled=remove;
+  input.value=remove?"":note;
+  submit.textContent=remove?"确认移除":"保存";
+  submit.className=remove?"danger":"primary";
+  cancel.onclick=()=>dialog.close();
+  document.getElementById("accountForm").onsubmit=e=>{
+    e.preventDefault();
+    if(!dialog.open)return;
+    dialog.close();
+    apply(input.value);
+  };
+  dialog.showModal();
+  (remove?cancel:input).focus();
+}
+async function removeAccount(ch,aid,key){
+  if(removingKey){toast("正在移除账号，请稍候");return;}
+  removingKey=key;
+  const game=curGame,verifyKey=vKey(ch,aid);
+  let r;
+  try{r=await api("account/remove?ch="+encodeURIComponent(ch)+"&aid="+encodeURIComponent(aid));}catch(_){}
+  removingKey="";
+  if(!r||!r.ok){toast("移除失败，请重试");return;}
+  delete verifyState[verifyKey];
+  try{localStorage.removeItem(key);}catch(_){}
+  toast("已移除账号");
+  if(curGame===game)refresh();
+}
 async function verifyChannel(ch,aid,name){
   if(!ch||verifyingKey)return;
   const g=curGame,vk=g+":"+ch+":"+(aid||"");
