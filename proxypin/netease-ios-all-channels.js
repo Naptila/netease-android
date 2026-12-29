@@ -1263,9 +1263,9 @@ var _NETEASE_ALL = (function () {
         return makeDefaultState();
     }
 
-    function saveState(state) {
+    function saveState(state, context) {
         const raw = JSON.stringify(state);
-        const ctx = _activeContext;
+        const ctx = context || _activeContext;
         if (ctx && isPlainObject(ctx.session)) {
             ctx.session[SESSION_KEY] = raw;
         }
@@ -6301,14 +6301,9 @@ var _NETEASE_ALL = (function () {
         return 0;
     }
 
-    async function checkScriptUpdate(state, force) {
+    async function checkScriptUpdate(state, force, context) {
         const now = Date.now();
         let dirty = false;
-        if (!state.lastSeenVersion) {
-            state.lastSeenVersion = SCRIPT_VERSION;
-            dirty = true;
-        }
-        const prevSeen = String(state.lastSeenVersion || SCRIPT_VERSION);
         let data = null;
         if (
             !force &&
@@ -6319,6 +6314,7 @@ var _NETEASE_ALL = (function () {
         ) {
             data = state.updateCache.data;
         } else {
+            let fetchedCache = null;
             for (const ep of VERSION_CHECK_ENDPOINTS) {
                 try {
                     const resp = await fetchWithTimeout(ep.url, "GET", ep.headers, 5000);
@@ -6328,17 +6324,32 @@ var _NETEASE_ALL = (function () {
                             parsed = JSON.parse(base64DecodeUtf8(parsed.content.replace(/\s+/g, "")));
                         }
                         if (isPlainObject(parsed) && parsed.version) {
-                            data = parsed;
-                            state.updateCache = { checkedAt: now, data: parsed, source: ep.label };
-                            dirty = true;
+                            fetchedCache = { checkedAt: now, data: parsed, source: ep.label };
                             break;
                         }
                     }
                 } catch (_) {}
             }
+
+            // Panel settings and dismissals may have changed while waiting for the network.
+            const previousCheck = state.updateCache && state.updateCache.checkedAt;
+            state = await loadState(context);
+            const cache = state.updateCache;
+            if (cache && cache.checkedAt !== previousCheck && cache.checkedAt >= now && isPlainObject(cache.data)) {
+                data = cache.data;
+            } else if (fetchedCache) {
+                state.updateCache = fetchedCache;
+                data = fetchedCache.data;
+                dirty = true;
+            }
         }
-        if (dirty) saveState(state);
+        if (!state.lastSeenVersion) {
+            state.lastSeenVersion = SCRIPT_VERSION;
+            dirty = true;
+        }
+        const prevSeen = state.lastSeenVersion;
         if (!isPlainObject(data)) {
+            if (dirty) saveState(state, context);
             return { ok: true, currentVersion: SCRIPT_VERSION, platform: PLATFORM_ID, hasUpdate: false };
         }
         const latestVer = String(data.version || "").trim();
@@ -6361,8 +6372,9 @@ var _NETEASE_ALL = (function () {
         );
         if (!hasUpdate && compareSemver(SCRIPT_VERSION, prevSeen) > 0) {
             state.lastSeenVersion = SCRIPT_VERSION;
-            saveState(state);
+            dirty = true;
         }
+        if (dirty) saveState(state, context);
         const changelog = Array.isArray(data.changelog)
             ? data.changelog.map((x) => String(x || "").trim()).filter(Boolean)
             : (typeof data.changelog === "string" && data.changelog.trim() ? [data.changelog.trim()] : []);
@@ -8254,7 +8266,7 @@ refresh().then(()=>checkUpdate());
             return setJsonResponse(response, 200, { ok: true, gameId: gid, activeMode: ch, activeAccountId: aid });
         }
         if (pathStr === "/api/check_update") {
-            return setJsonResponse(response, 200, await checkScriptUpdate(state, q.force === "1"));
+            return setJsonResponse(response, 200, await checkScriptUpdate(state, q.force === "1", context));
         }
         if (pathStr === "/api/dismiss_update") {
             const v = String(q.v || "").trim();
