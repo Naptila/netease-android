@@ -48,7 +48,7 @@
     const PANEL_PATH = "/netease-panel";
     const PANEL_BASE = "https://mgbsdk.matrix.netease.com" + PANEL_PATH;
     const DEFAULT_GAME_ID = "ma75";
-    const SCRIPT_VERSION = "2.1.4";
+    const SCRIPT_VERSION = "2.1.5";
     const PLATFORM_ID = "loon";
     const PLATFORM_LABEL = "Loon";
     const VERSION_CHECK_ENDPOINTS = [

@@ -67,7 +67,7 @@ function collectRecentSemvers(maxCount = 5) {
 function buildPayloads() {
     const items = [];
     const purgeUrlSet = new Set();
-    const recentVers = collectRecentSemvers(6);
+    const recentVers = collectRecentSemvers(7);
 
     for (const art of ARTIFACTS) {
         const absPath = path.join(REPO_ROOT, art.rel);
