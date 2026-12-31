@@ -74,12 +74,12 @@
    1. **先点击「重新生成根证书」并确认**（在本机生成专属的独立根证书与私钥，名称会带有日期与随机码，如 `ProxyPin CA (YYYY-MM-DD,XXXXXX)`）；
    2. 开启 **启用 HTTPS 代理** 开关；
    3. 点击 **安装根证书** 安装刚生成的新描述文件，并前往 iOS `设置 -> 通用 -> 关于本机 -> 证书信任设置` 开启完全信任。
-3. 使用 Safari 下载以下任一脚本配置文件（保存到「文件」）：
-   - **GitHub**：
+3. 使用 Safari 下载以下任一脚本配置文件（**国内直连 ProxyPin 推荐优先使用国内镜像**，避免内置远程脚本因无法直连 GitHub 导致 `Can't find variable: onRequest`）：
+   - **GitHub**（打开页面后点击右上角下载图标或 `...` -> `Download`，弹窗提示时选「下载」）：
      ```text
-     https://raw.githubusercontent.com/Naptila/netease-android/main/proxypin/netease-ios-all-channels.json
+     https://github.com/Naptila/netease-android/blob/main/proxypin/netease-ios-all-channels.json
      ```
-   - **国内镜像**：
+   - **国内镜像（推荐）**（打开后弹窗提示时选「下载」）：
      ```text
      https://dl.naptila.cc/netease/proxypin/netease-ios-all-channels.json
      ```
