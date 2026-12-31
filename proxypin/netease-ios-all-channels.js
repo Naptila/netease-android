@@ -38,7 +38,7 @@ var _NETEASE_ALL = (function () {
     const PANEL_PATH = "/netease-panel";
     const PANEL_BASE = "https://mgbsdk.matrix.netease.com" + PANEL_PATH;
     const DEFAULT_GAME_ID = "ma75";
-    const SCRIPT_VERSION = "2.1.6";
+    const SCRIPT_VERSION = "2.2.0";
     const PLATFORM_ID = "proxypin";
     const PLATFORM_LABEL = "ProxyPin";
     const VERSION_CHECK_ENDPOINTS = [
@@ -268,6 +268,7 @@ var _NETEASE_ALL = (function () {
             name: "明日之后",
             sign_key: "-BQb6RCHHhYI1ADS6pJigOehE-sITVya",
             app_scheme: "com.netease.mpay.rkga1gfecirghixi",
+            inject_platform_prop: true,
             channels: {
                 "4399com": {
                     game_key: "114816",
@@ -288,7 +289,7 @@ var _NETEASE_ALL = (function () {
                 },
                 nearme_vivo: {
                     package_name: "com.netease.mrzh.vivo",
-                    sdk_version: "4.7.2.0",
+                    sdk_version: "4.9.1.0",
                 },
                 oppo: {
                     package_name: "com.netease.mrzh.nearme.gamecenter",
@@ -298,6 +299,14 @@ var _NETEASE_ALL = (function () {
                     wx_app_id: "wx0e002353baf972cb",
                     offer_id: "1106958946",
                     sdk_version: "2.2.2",
+                },
+                uc_platform: {
+                    uc_game_id: 833255,
+                    login_channel: "uc_platform",
+                    app_channel: "allysdk.uc_platform",
+                    version_code: 766,
+                    version_name: "5.0.766",
+                    sdk_version: "9.7.8.0",
                 },
             },
         },
@@ -525,6 +534,7 @@ var _NETEASE_ALL = (function () {
     const MPAY_CREATE_LOGIN_RE = /^https:\/\/service\.mkey\.163\.com\/mpay\/api\/qrcode\/create_login(?:\?[^#]*)?$/;
     const MPAY_QUERY_RE = /^https:\/\/service\.mkey\.163\.com\/mpay\/api\/qrcode\/query(?:\?[^#]*)?$/;
     const MPAY_EXCHANGE_TOKEN_RE = /^https:\/\/service\.mkey\.163\.com\/mpay\/api\/users\/login\/qrcode\/exchange_token(?:\?[^#]*)?$/;
+    const MPAY_GAME_USER_RE = /^https:\/\/service\.mkey\.163\.com\/mpay\/games\/([^/?#]+)\/devices\/[^/?#]+\/users\/([^/?#]+)(?:\/(info|user_center|logout))?(?:\?[^#]*)?$/i;
     const MPAY_USERS_API_RE = /^https:\/\/service\.mkey\.163\.com(\/mpay\/api\/users\/[^?#]*)(?:\?([^#]*))?$/i;
 
     const HEX_SHA256_RE = /^[a-fA-F0-9]{64}$/;
@@ -960,7 +970,16 @@ var _NETEASE_ALL = (function () {
     // ── Multi-Game Registry & Persistent State (File + Session) ──
 
     let _activeContext = null;
+    let _activeDepth = 0;
+    let _sharedSession = null;
     let _pendingFileWrite = null;
+
+    function rememberContext(ctx) {
+        if (ctx) {
+            _activeContext = ctx;
+            if (isPlainObject(ctx.session)) _sharedSession = ctx.session;
+        }
+    }
 
     function getGame(gameId) {
         if (typeof gameId === "string" && Object.prototype.hasOwnProperty.call(GAMES, gameId)) {
@@ -988,7 +1007,7 @@ var _NETEASE_ALL = (function () {
     }
 
     function makeEmptyGameState() {
-        return { activeMode: "ios", creds: {}, accounts: {}, pendingQr: {}, devices: {} };
+        return { activeMode: "ios", creds: {}, accounts: {}, pendingQr: {}, devices: {}, savedQrSauth: null, savedQrUsers: {} };
     }
 
     function makeDefaultState() {
@@ -1171,6 +1190,8 @@ var _NETEASE_ALL = (function () {
                         accounts: isPlainObject(g.accounts) ? g.accounts : {},
                         pendingQr: isPlainObject(g.pendingQr) ? g.pendingQr : {},
                         devices: isPlainObject(g.devices) ? g.devices : {},
+                        savedQrSauth: isPlainObject(g.savedQrSauth) ? g.savedQrSauth : null,
+                        savedQrUsers: isPlainObject(g.savedQrUsers) ? g.savedQrUsers : {},
                     };
                 }
             } else if (parsed.activeMode || isPlainObject(parsed.creds)) {
@@ -1180,6 +1201,8 @@ var _NETEASE_ALL = (function () {
                     accounts: isPlainObject(parsed.accounts) ? parsed.accounts : {},
                     pendingQr: isPlainObject(parsed.pendingQr) ? parsed.pendingQr : {},
                     devices: isPlainObject(parsed.devices) ? parsed.devices : {},
+                    savedQrSauth: null,
+                    savedQrUsers: {},
                 };
             }
             return {
@@ -1240,7 +1263,7 @@ var _NETEASE_ALL = (function () {
 
     async function loadState(context) {
         const ctx = context || _activeContext;
-        const sess = ctx && isPlainObject(ctx.session) ? ctx.session : null;
+        const sess = (ctx && isPlainObject(ctx.session)) ? ctx.session : _sharedSession;
         if (sess && typeof sess[SESSION_KEY] === "string" && sess[SESSION_KEY].length > 0) {
             return parseState(sess[SESSION_KEY]);
         }
@@ -1266,8 +1289,9 @@ var _NETEASE_ALL = (function () {
     function saveState(state, context) {
         const raw = JSON.stringify(state);
         const ctx = context || _activeContext;
-        if (ctx && isPlainObject(ctx.session)) {
-            ctx.session[SESSION_KEY] = raw;
+        const sess = (ctx && isPlainObject(ctx.session)) ? ctx.session : _sharedSession;
+        if (sess) {
+            sess[SESSION_KEY] = raw;
         }
         _pendingFileWrite = (_pendingFileWrite || Promise.resolve()).then(() => writeStateFile(raw));
         return true;
@@ -1338,10 +1362,12 @@ var _NETEASE_ALL = (function () {
         }
     }
 
-    async function fetchDirect(url, method, headers, body) {
+    async function fetchDirect(url, method, headers, body, timeoutMs) {
         const h = Object.assign({}, headers || {});
         for (const k of Object.keys(h)) {
-            if (FORWARD_STRIP_RE.test(k)) delete h[k];
+            if (FORWARD_STRIP_RE.test(k) && !(k.toLowerCase() === "connection" && String(h[k]).toLowerCase() === "close")) {
+                delete h[k];
+            }
         }
         const upper = String(method || "GET").toUpperCase();
         const opts = { method: upper };
@@ -1349,9 +1375,28 @@ var _NETEASE_ALL = (function () {
         if (upper === "POST" || upper === "PUT" || upper === "PATCH") {
             opts.body = typeof body === "string" ? body : "";
         }
+        const ms = Number(timeoutMs) > 0 ? Number(timeoutMs) : 15000;
         let resp;
         try {
-            resp = await fetch(url, opts);
+            const rawFetch = fetch(url, opts);
+            if (typeof setTimeout === "function" && ms > 0) {
+                let tm = null;
+                const timeoutP = new Promise((_, reject) => {
+                    tm = setTimeout(() => {
+                        if (rawFetch && typeof rawFetch.catch === "function") rawFetch.catch(() => {});
+                        reject(new Error("fetch_timeout_" + ms));
+                    }, ms);
+                });
+                try {
+                    resp = await Promise.race([rawFetch, timeoutP]);
+                } finally {
+                    if (typeof clearTimeout === "function" && tm !== null && tm !== undefined) {
+                        try { clearTimeout(tm); } catch (_) {}
+                    }
+                }
+            } else {
+                resp = await rawFetch;
+            }
             if (_ioRecorder) _ioRecorder.httpResponses++;
         } catch (err) {
             if (_ioRecorder) _ioRecorder.ioErrors++;
@@ -1757,15 +1802,16 @@ var _NETEASE_ALL = (function () {
         return String(Date.now()) + randomDigits(19);
     }
 
-    async function hwPost(url, body, ctype, jar) {
+    async function hwPost(url, body, ctype, jar, timeoutMs) {
         const headers = {
             "Content-Type": ctype,
             Authorization: String(Date.now()),
             "User-Agent": CHANNEL_COMMON.huawei.ua,
+            Connection: "close",
         };
         const ck = serializeCookies(jar);
         if (ck) headers.Cookie = ck;
-        const resp = await fetchDirect(url + "&ctrID=" + hwCtrId(), "POST", headers, body);
+        const resp = await fetchDirect(url + "&ctrID=" + hwCtrId(), "POST", headers, body, timeoutMs);
         return { statusCode: Number(resp.statusCode), body: resp.body || "", cookies: mergeSetCookies(jar, resp.headers) };
     }
 
@@ -1778,7 +1824,12 @@ var _NETEASE_ALL = (function () {
         const url = CHANNEL_COMMON.huawei.qrHost + "/DimensionalCode/getqrInfo?Version=" + CHANNEL_COMMON.huawei.ver +
             "&cVersion=HwID_5.3.0.312&blackScreen=0&appBrand=HUAWEI";
         const body = "version=53000&appID=com.huawei.hwid&loginChannel=7000700&reqClientType=701&confirmFlag=1&lang=zh_CN";
-        const res = await hwPost(url, body, "application/x-www-form-urlencoded; charset=UTF-8", {});
+        let res;
+        try {
+            res = await hwPost(url, body, "application/x-www-form-urlencoded; charset=UTF-8", {}, 8000);
+        } catch (_) {
+            res = await hwPost(url, body, "application/x-www-form-urlencoded; charset=UTF-8", {}, 8000);
+        }
         const data = JSON.parse(res.body || "{}");
         if (!data.qrToken || !data.content) {
             return { ok: false, error: "华为二维码获取失败 http=" + res.statusCode };
@@ -1811,7 +1862,12 @@ var _NETEASE_ALL = (function () {
         if (!p || !p.qrToken) return { status: "expired", msg: "请先生成二维码" };
         const url = CHANNEL_COMMON.huawei.qrHost + "/DimensionalCode/async?Version=" + CHANNEL_COMMON.huawei.ver +
             "&cVersion=HwID_5.3.0.312&blackScreen=0&appBrand=HUAWEI";
-        const res = await hwPost(url, "qrToken=" + quoteStrict(p.qrToken), "application/x-www-form-urlencoded; charset=UTF-8", p.cookies);
+        let res;
+        try {
+            res = await hwPost(url, "qrToken=" + quoteStrict(p.qrToken), "application/x-www-form-urlencoded; charset=UTF-8", p.cookies, 13000);
+        } catch (_) {
+            return { status: "pending", code: "timeout" };
+        }
         p.cookies = res.cookies;
         let scan = {};
         try { scan = JSON.parse(res.body || "{}"); } catch (_) {}
@@ -1849,7 +1905,7 @@ var _NETEASE_ALL = (function () {
 
         const exUrl = CHANNEL_COMMON.huawei.asHost + "/AccountServer/IDM/loginByQrCode?Version=" + CHANNEL_COMMON.huawei.ver +
             "&cVersion=HwID_5.3.0.312&blackScreen=0&appBrand=HUAWEI";
-        const ex = await hwPost(exUrl, xml, "text/html; charset=UTF-8", p.cookies);
+        const ex = await hwPost(exUrl, xml, "text/html; charset=UTF-8", p.cookies, 10000);
         const st = parseXmlTag(ex.body, "serviceToken");
         if (!st) return { status: "error", msg: "华为换取 serviceToken 失败" };
         const nick = parseXmlTag(ex.body, "nickName") || String(scan.userAccount || scan.userID);
@@ -2060,7 +2116,7 @@ var _NETEASE_ALL = (function () {
         return gs.devices.honor;
     }
 
-    async function honorAccountPost(site, svcIdx, path, body, ctype, dev, jar, extraQuery, gameHeaders) {
+    async function honorAccountPost(site, svcIdx, path, body, ctype, dev, jar, extraQuery, gameHeaders, timeoutMs) {
         const hc = CHANNEL_COMMON.honor;
         const hosts = hc.sites[String(site)] || hc.sites["1"];
         const q = Object.assign({
@@ -2075,11 +2131,12 @@ var _NETEASE_ALL = (function () {
             "x-apk-version": hc.accountVer,
             PKG: hc.accountAppId,
             UUID: dev.accountDeviceId,
+            Connection: "close",
         }, gameHeaders ? gameHeaders : { Authorization: String(Date.now()) });
         const ck = serializeCookies(jar);
         if (ck) headers.Cookie = ck;
         const url = "https://" + hosts[svcIdx] + path + "?" + encodeForm(q);
-        const resp = await fetchDirect(url, "POST", headers, body);
+        const resp = await fetchDirect(url, "POST", headers, body, timeoutMs);
         return { statusCode: Number(resp.statusCode), body: resp.body || "", cookies: mergeSetCookies(jar, resp.headers) };
     }
 
@@ -2208,14 +2265,20 @@ var _NETEASE_ALL = (function () {
         const gs = getGameState(state, gid);
         const dev = ensureHonorDevice(state, gid);
         const hc = CHANNEL_COMMON.honor;
-        const res = await honorAccountPost("1", 0, "/DimensionalCode/getqrInfo", encodeForm({
+        const qrForm = encodeForm({
             version: hc.ifaceVer,
             appID: hc.accountAppId,
             loginChannel: "7000700",
             reqClientType: "701",
             confirmFlag: "1",
             lang: "zh_CN",
-        }), "application/x-www-form-urlencoded; charset=UTF-8", dev, {});
+        });
+        let res;
+        try {
+            res = await honorAccountPost("1", 0, "/DimensionalCode/getqrInfo", qrForm, "application/x-www-form-urlencoded; charset=UTF-8", dev, {}, null, null, 8000);
+        } catch (_) {
+            res = await honorAccountPost("1", 0, "/DimensionalCode/getqrInfo", qrForm, "application/x-www-form-urlencoded; charset=UTF-8", dev, {}, null, null, 8000);
+        }
         const info = JSON.parse(res.body || "{}");
         const content = String(info.content || "");
         const qIdx = content.indexOf("?");
@@ -2289,11 +2352,16 @@ var _NETEASE_ALL = (function () {
         }
         if (!p.qrToken) return { status: "expired", msg: "请先生成二维码" };
         const hc = CHANNEL_COMMON.honor;
-        const res = await honorAccountPost(
-            p.qrSiteID || "1", 0, "/DimensionalCode/async",
-            encodeForm({ qrToken: p.qrToken }),
-            "application/x-www-form-urlencoded; charset=UTF-8", dev, p.cookies
-        );
+        let res;
+        try {
+            res = await honorAccountPost(
+                p.qrSiteID || "1", 0, "/DimensionalCode/async",
+                encodeForm({ qrToken: p.qrToken }),
+                "application/x-www-form-urlencoded; charset=UTF-8", dev, p.cookies, null, null, 13000
+            );
+        } catch (_) {
+            return { status: "pending", code: "timeout" };
+        }
         p.cookies = res.cookies;
         let scan = {};
         try { scan = JSON.parse(res.body || "{}"); } catch (_) {}
@@ -3428,9 +3496,49 @@ var _NETEASE_ALL = (function () {
     }
 
     function isOppoWebActive(state, url) {
+        if (/^https:\/\/id\.heytap\.com\/identify-engine-web(?:[/?#]|$)/i.test(url)) return false;
         if (/^https:\/\/muc\.heytap\.com\/account-external-sdk\/login(?:[?#]|$)/i.test(url)) return true;
         const po = state && state.pendingOppoWeb;
         return Boolean(isPlainObject(po) && Date.now() - Number(po.createdAt || 0) < 600000);
+    }
+
+    function oppoIsValidGameLogin(res) {
+        return Boolean(res && (!res.code || res.code === "200") && res.ticket);
+    }
+
+    async function oppoEnsureGameLogin(state, gid, pkgName, cred, dev, sdkVer, allowRefresh) {
+        let curDev = dev;
+        let secondaryToken = oppoPickSecondaryToken(cred);
+        let loginRes = null;
+        let lastErr = null;
+        let diag = "cached";
+        if (secondaryToken) {
+            try { loginRes = await oppoCallGameSdkLogin(pkgName, secondaryToken, curDev, sdkVer); } catch (e) { lastErr = e; }
+        }
+        if (!oppoIsValidGameLogin(loginRes) && allowRefresh) {
+            let refreshResp = null;
+            try { refreshResp = await oppoRefreshOpenAccount(curDev, cred.loginResp); } catch (e) { lastErr = e; }
+            if (refreshResp && refreshResp.success === true && isPlainObject(refreshResp.data)) {
+                const d = refreshResp.data;
+                if (isPlainObject(d.secondaryTokenMap) && Object.keys(d.secondaryTokenMap).length > 0) {
+                    cred.secondaryTokenMap = Object.assign({}, d.secondaryTokenMap);
+                    cred.loginResp.secondaryTokenMap = Object.assign({}, cred.loginResp.secondaryTokenMap || {}, d.secondaryTokenMap);
+                }
+                if (d.deviceId) {
+                    cred.loginResp.deviceId = String(d.deviceId);
+                    curDev = ensureOppoDevice(state, gid, cred.loginResp.deviceId);
+                }
+                secondaryToken = oppoPickSecondaryToken(cred);
+                if (secondaryToken) {
+                    try {
+                        loginRes = await oppoCallGameSdkLogin(pkgName, secondaryToken, curDev, sdkVer);
+                        lastErr = null;
+                        diag = "rt_ok";
+                    } catch (e) { lastErr = e; }
+                }
+            }
+        }
+        return { loginRes, secondaryToken, dev: curDev, diag, lastErr };
     }
 
     async function completeOppoWebLogin(state, gameId, loginResp) {
@@ -3438,48 +3546,54 @@ var _NETEASE_ALL = (function () {
         const game = getGame(gid);
         const cfg = getChannelCfg(gid, "oppo");
         if (!cfg) throw new Error("当前游戏未配置 OPPO 渠道");
-        if (!isPlainObject(loginResp) || !isPlainObject(loginResp.accountToken)) {
-            throw new Error("OPPO 登录响应缺少 accountToken");
-        }
-        const idToken = String(loginResp.accountToken.idToken || "");
+        if (!isPlainObject(loginResp)) throw new Error("OPPO 登录响应为空");
+        const idToken = isPlainObject(loginResp.accountToken) ? String(loginResp.accountToken.idToken || "") : "";
         const ssoid = String(loginResp.ssoid || "");
-        if (!idToken || !ssoid) throw new Error("OPPO 登录响应不完整");
+        if (!ssoid) throw new Error("OPPO 登录响应缺少 ssoid");
 
         let dev = ensureOppoDevice(state, gid, String(loginResp.deviceId || ""));
-        const authResp = await oppoAuthorizeOpenAccount(dev, idToken);
-        if (!authResp || authResp.success !== true) {
-            throw new Error("OPPO OpenAccount 授权失败");
-        }
-        const serverDevId = isPlainObject(authResp.data) ? String(authResp.data.deviceId || "") : "";
-        if (serverDevId) {
-            loginResp.deviceId = serverDevId;
-            dev = ensureOppoDevice(state, gid, serverDevId);
+        if (idToken) {
+            const authResp = await oppoAuthorizeOpenAccount(dev, idToken);
+            if (!authResp || authResp.success !== true) throw new Error("OPPO OpenAccount 授权失败");
+            const serverDevId = isPlainObject(authResp.data) ? String(authResp.data.deviceId || "") : "";
+            if (serverDevId) {
+                loginResp.deviceId = serverDevId;
+                dev = ensureOppoDevice(state, gid, serverDevId);
+            }
         }
 
-        const cred = {
-            loginResp,
-            authorized: true,
-            updatedAt: Date.now(),
-        };
+        const cred = { loginResp, authorized: Boolean(idToken), updatedAt: Date.now() };
         const sdkVer = parseInt(cfg.sdk_version, 10) || 6070105;
-        const secondaryToken = oppoPickSecondaryToken(cred);
-        let displayNick = ssoid;
+        let secondaryToken = oppoPickSecondaryToken(cred);
+        if (!idToken && !secondaryToken) throw new Error("OPPO 登录响应缺少 accountToken 与 secondaryTokenMap");
+        let displayNick = String(loginResp.userName || loginResp.accountName || ssoid);
 
         if (secondaryToken && cfg.package_name) {
-            try {
-                const loginRes = await oppoCallGameSdkLogin(cfg.package_name, secondaryToken, dev, sdkVer);
+            const gRes = await oppoEnsureGameLogin(state, gid, cfg.package_name, cred, dev, sdkVer, !idToken);
+            dev = gRes.dev;
+            secondaryToken = gRes.secondaryToken;
+            const loginRes = gRes.loginRes;
+            if (!idToken && !oppoIsValidGameLogin(loginRes)) {
+                const detail = loginRes
+                    ? ("code=" + loginRes.code + (loginRes.msg ? " " + loginRes.msg : ""))
+                    : formatErr(gRes.lastErr || "无返回");
+                throw new Error("OPPO 游戏换票失败: " + detail);
+            }
+            if (loginRes) {
                 if (loginRes.userName) displayNick = loginRes.userName;
-                const roleRes = await oppoCallGameSdkLatestRole(cfg.package_name, secondaryToken, dev, sdkVer);
-                const acctList = roleRes.accounts.length > 0 ? roleRes.accounts : loginRes.fallbackAccounts;
-                if (acctList.length > 0) {
-                    const fmt = oppoFormatRoleAccounts(acctList);
-                    cred.subAccounts = fmt.subAccounts;
-                    const sorted = acctList.slice().sort((a, b) => (b.loginTime || 0) - (a.loginTime || 0));
-                    const best = sorted[0];
-                    cred.chosenAccountId = best.accountId;
-                    if (fmt.labelMap[best.accountId]) displayNick = fmt.labelMap[best.accountId];
-                }
-            } catch (_) {}
+                try {
+                    const roleRes = await oppoCallGameSdkLatestRole(cfg.package_name, secondaryToken, dev, sdkVer);
+                    const acctList = roleRes.accounts.length > 0 ? roleRes.accounts : loginRes.fallbackAccounts;
+                    if (acctList.length > 0) {
+                        const fmt = oppoFormatRoleAccounts(acctList);
+                        cred.subAccounts = fmt.subAccounts;
+                        const sorted = acctList.slice().sort((a, b) => (b.loginTime || 0) - (a.loginTime || 0));
+                        const best = sorted[0];
+                        cred.chosenAccountId = best.accountId;
+                        if (fmt.labelMap[best.accountId]) displayNick = fmt.labelMap[best.accountId];
+                    }
+                } catch (_) {}
+            }
         }
 
         cred.nick = displayNick;
@@ -3506,6 +3620,8 @@ var _NETEASE_ALL = (function () {
         rsaPubSpki: "MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDpgSW5VkZ6/xvh+wMXezrOokNdiupuvuMj4RVJy44byWDupl4H37z907A26RVdFzMeyLUQB4rsDIaXdxCODlljWW+/K96uF5MsDtOFUBw7VlOclIjcYTv/YDQEul8JoXoOuy1Yf3b5sbTpTuVTcl97tAuLJ8PoGe2K7N3B1eUQqQIDAQAB",
         sceneWeb: "7ZnczV5V9PmYBpMCKTiL",
         sceneAndroidSdk: "99m1eE15MAUPz7pEtMUw",
+        captchaAppId: "4060aaa7cc8011b8664cb83cf655c3c0",
+        captchaDomain: "https://captcha-sec.heytapmobi.com",
     };
 
     let _oppoIdRsaPub = null;
@@ -3514,14 +3630,14 @@ var _NETEASE_ALL = (function () {
         return _oppoIdRsaPub;
     }
 
-    function createOppoQrSessionCtx() {
+    function createOppoQrSessionCtx(deviceId) {
         const pub = getOppoIdRsaPub();
         const aesKey = randomHex(16);
         const aesIv = randomHex(16);
         const encKey = base64EncodeBytes(rsaOaepSha1Encrypt(new Uint8Array(utf8ToBytes(aesKey)), pub));
         const encIv = base64EncodeBytes(rsaOaepSha1Encrypt(new Uint8Array(utf8ToBytes(aesIv)), pub));
         return {
-            deviceId: randomHex(32),
+            deviceId: (typeof deviceId === "string" && deviceId) ? deviceId : randomHex(32),
             traceId: "LG_" + randomHex(32),
             aesKey,
             aesIv,
@@ -3575,7 +3691,8 @@ var _NETEASE_ALL = (function () {
         const gid = resolveGameId(gameId);
         const cfg = getChannelCfg(gid, "oppo");
         if (!cfg) return { ok: false, error: "当前游戏未配置 OPPO 渠道" };
-        const ctx = createOppoQrSessionCtx();
+        const dev = ensureOppoDevice(state, gid, "");
+        const ctx = createOppoQrSessionCtx(dev.guidUuid);
         const res = await oppoIdentityV1Post(ctx, "/identity/v1/authn/scan-code/generate-qrcode", { appId: "usercenter-web" });
         const d = res && res.data;
         const webFallback = PANEL_PATH + "/start/oppo?game=" + encodeURIComponent(gid);
@@ -3602,26 +3719,12 @@ var _NETEASE_ALL = (function () {
         return (m ? String(m) : fallback) + (c ? " (code=" + c + ")" : "");
     }
 
-    async function pollOppoQr(state, gameId) {
+    async function pollOppoQr(state, gameId, captchaCode, verifyTicket, verifyProcessToken) {
         const gid = resolveGameId(gameId);
         const cfg = getChannelCfg(gid, "oppo");
         const gs = getGameState(state, gid);
         const p = gs.pendingQr.oppo;
         if (!cfg || !p || !p.qid || !p.aesKey) return { status: "expired", msg: "请先生成二维码" };
-
-        const stRes = await oppoIdentityV1Post(p, "/identity/v1/authn/scan-code/check-qrcode", { qid: p.qid });
-        if (!stRes || Number(stRes.code) !== 200 || !isPlainObject(stRes.data)) {
-            return { status: "error", msg: "OPPO 扫码状态查询失败：" + oppoExtractErr(stRes, "未知错误") };
-        }
-        const st = String(stRes.data.qrCodeStatus || "");
-        if (st === "INITIAL") return { status: "pending" };
-        if (st === "SCANNED") return { status: "scanned" };
-        if (st === "EXPIRED" || st === "INVALID" || st === "CANCELED_LOGIN" || st === "CANCELED_AUTHORIZE") {
-            delete gs.pendingQr.oppo;
-            saveState(state);
-            return { status: "expired", msg: st.indexOf("CANCELED") === 0 ? "已取消扫码登录" : "二维码已过期，请重新生成" };
-        }
-        if (st !== "CONFIRMED") return { status: "pending", code: st };
 
         const oc = CHANNEL_COMMON.oppo;
         const sdkHeaders = {
@@ -3641,39 +3744,155 @@ var _NETEASE_ALL = (function () {
             }),
         };
 
-        let checkRes = await oppoIdentityV1Post(p, "/identity/v1/authn/check", {
-            accountId: p.qid,
-            sceneId: OPPO_ID_V1.sceneWeb,
-            fromRegisterPage: false,
-            deviceToken: "{}",
-        }, { "X-Validation-Method": "scan" });
-        if (!checkRes || Number(checkRes.code) !== 200 || !checkRes.data || !checkRes.data.processToken) {
-            const retryRes = await oppoIdentityV1Post(p, "/identity/v1/authn/check", {
-                accountId: p.qid,
-                sceneId: OPPO_ID_V1.sceneAndroidSdk,
-                fromRegisterPage: false,
-                deviceToken: "{}",
-            }, Object.assign({ "X-Validation-Method": "scan" }, sdkHeaders));
-            if (retryRes && Number(retryRes.code) === 200 && retryRes.data && retryRes.data.processToken) {
-                checkRes = retryRes;
-            } else {
+        const vt = typeof verifyTicket === "string" ? verifyTicket.trim() : "";
+        let processToken = "";
+        let ticket = "";
+
+        if (vt) {
+            processToken = String((typeof verifyProcessToken === "string" && verifyProcessToken.trim()) || p.processToken || "").trim();
+            if (!processToken) {
                 delete gs.pendingQr.oppo;
                 saveState(state);
-                return { status: "error", msg: "OPPO 扫码校验失败 [check]: " + oppoExtractErr(checkRes, "无 processToken") };
+                return { status: "expired", msg: "二次验证会话已过期，请重新扫码" };
             }
-        }
-        const processToken = String(checkRes.data.processToken);
+            ticket = vt;
+            const judgeHeaders = p.usedSdkHeaders ? sdkHeaders : {};
+            const judgeRes = await oppoIdentityV1Post(p, "/completion/v1/redirect-judge", {
+                reRegister: false,
+                processToken,
+                ticket,
+            }, judgeHeaders);
+            if (!judgeRes || Number(judgeRes.code) !== 200) {
+                delete gs.pendingQr.oppo;
+                saveState(state);
+                return { status: "error", msg: "OPPO 扫码确认失败 [completion]: " + oppoExtractErr(judgeRes, "流程校验失败") };
+            }
+            if (isPlainObject(judgeRes.data)) {
+                if (judgeRes.data.ticket) ticket = String(judgeRes.data.ticket);
+                if (judgeRes.data.completionUrl && !judgeRes.data.loginInterceptGuide) {
+                    delete gs.pendingQr.oppo;
+                    saveState(state);
+                    return { status: "error", msg: "OPPO 账号需补全信息，请点击下方「网页登录」完成" };
+                }
+            }
+        } else {
+            const cap = typeof captchaCode === "string" ? captchaCode.trim() : "";
+            if (!p.confirmed || !cap) {
+                const stRes = await oppoIdentityV1Post(p, "/identity/v1/authn/scan-code/check-qrcode", { qid: p.qid });
+                if (!stRes || Number(stRes.code) !== 200 || !isPlainObject(stRes.data)) {
+                    return { status: "error", msg: "OPPO 扫码状态查询失败：" + oppoExtractErr(stRes, "未知错误") };
+                }
+                const st = String(stRes.data.qrCodeStatus || "");
+                if (st === "INITIAL") return { status: "pending" };
+                if (st === "SCANNED") return { status: "scanned" };
+                if (st === "EXPIRED" || st === "INVALID" || st === "CANCELED_LOGIN" || st === "CANCELED_AUTHORIZE") {
+                    delete gs.pendingQr.oppo;
+                    saveState(state);
+                    return { status: "expired", msg: st.indexOf("CANCELED") === 0 ? "已取消扫码登录" : "二维码已过期，请重新生成" };
+                }
+                if (st !== "CONFIRMED") return { status: "pending", code: st };
+                p.confirmed = true;
+                saveState(state);
+            }
 
-        const valRes = await oppoIdentityV1Post(p, "/identity/v1/authn/validate", {
-            validateParam: {},
-            processToken,
-        }, { "X-Validation-Method": "scan" });
-        if (!valRes || Number(valRes.code) !== 200 || !valRes.data || !valRes.data.ticket) {
-            delete gs.pendingQr.oppo;
-            saveState(state);
-            return { status: "error", msg: "OPPO 扫码确认失败 [validate]: " + oppoExtractErr(valRes, "无 ticket") };
+            const buildCheckBody = (sceneId) => {
+                const body = {
+                    accountId: p.qid,
+                    sceneId,
+                    fromRegisterPage: false,
+                    deviceToken: "{}",
+                };
+                if (cap) {
+                    body.captchaCode = cap;
+                    body.captchaAppId = OPPO_ID_V1.captchaAppId;
+                }
+                return body;
+            };
+
+            const needCap = () => {
+                p.confirmed = true;
+                saveState(state);
+                return {
+                    status: "need_captcha",
+                    captchaAppId: OPPO_ID_V1.captchaAppId,
+                    captchaDomain: OPPO_ID_V1.captchaDomain,
+                    msg: cap ? "滑块校验未通过，请重试" : "OPPO 触发安全校验，请完成下方滑块验证",
+                    tip: "验证通过后将自动登录，无需重新扫码",
+                };
+            };
+
+            let usedSdkHeaders = false;
+            let usedSceneId = OPPO_ID_V1.sceneWeb;
+            let checkRes = await oppoIdentityV1Post(
+                p,
+                "/identity/v1/authn/check",
+                buildCheckBody(OPPO_ID_V1.sceneWeb),
+                { "X-Validation-Method": "scan" }
+            );
+            if (!checkRes || Number(checkRes.code) !== 200 || !checkRes.data || !checkRes.data.processToken) {
+                if (checkRes && Number(checkRes.code) === 101001) return needCap();
+                const retryRes = await oppoIdentityV1Post(
+                    p,
+                    "/identity/v1/authn/check",
+                    buildCheckBody(OPPO_ID_V1.sceneAndroidSdk),
+                    Object.assign({ "X-Validation-Method": "scan" }, sdkHeaders)
+                );
+                if (retryRes && Number(retryRes.code) === 200 && retryRes.data && retryRes.data.processToken) {
+                    checkRes = retryRes;
+                    usedSdkHeaders = true;
+                    usedSceneId = OPPO_ID_V1.sceneAndroidSdk;
+                } else if (retryRes && Number(retryRes.code) === 101001) {
+                    return needCap();
+                } else {
+                    delete gs.pendingQr.oppo;
+                    saveState(state);
+                    return { status: "error", msg: "OPPO 扫码校验失败 [check]: " + oppoExtractErr(checkRes, "无 processToken") };
+                }
+            }
+            processToken = String(checkRes.data.processToken);
+
+            const valHeaders = usedSdkHeaders
+                ? Object.assign({ "X-Validation-Method": "scan" }, sdkHeaders)
+                : { "X-Validation-Method": "scan" };
+            const valRes = await oppoIdentityV1Post(p, "/identity/v1/authn/validate", {
+                validateParam: {},
+                processToken,
+            }, valHeaders);
+            if (!valRes || Number(valRes.code) !== 200 || !isPlainObject(valRes.data) || !valRes.data.ticket) {
+                const vd = isPlainObject(valRes && valRes.data) ? valRes.data : null;
+                if (valRes && Number(valRes.code) === 200 && vd && vd.verificationUrl) {
+                    p.confirmed = true;
+                    p.processToken = processToken;
+                    p.sceneId = usedSceneId;
+                    p.usedSdkHeaders = usedSdkHeaders;
+                    saveState(state);
+                    const verifyOrigin = "https://id.heytap.com";
+                    const verifyUrl = verifyOrigin + "/identify-engine-web?sceneId=" + encodeURIComponent(usedSceneId) +
+                        "&bizAppKey=" + encodeURIComponent(oc.bizAppKey) +
+                        "&region=CN&processToken=" + encodeURIComponent(processToken);
+                    return {
+                        status: "need_verify",
+                        verifyUrl,
+                        verifyOrigin,
+                        msg: "OPPO 触发二次安全校验，请在弹出的验证页中完成验证",
+                        tip: "验证通过后将自动登录，无需重新扫码",
+                    };
+                }
+                delete gs.pendingQr.oppo;
+                saveState(state);
+                if (valRes && Number(valRes.code) === 200 && vd) {
+                    if (vd.accountStatus && vd.accountStatus !== "NORMAL") {
+                        return { status: "error", msg: "OPPO 账号状态异常 (" + String(vd.accountStatus) + ")，请改用「网页登录」查看" };
+                    }
+                    if (vd.registered === false) {
+                        return { status: "error", msg: "该 OPPO 账号未完成注册，请先在网页端登录" };
+                    }
+                    return { status: "error", msg: "OPPO 扫码确认失败 [validate]: 无 ticket (keys=" + Object.keys(vd).join(",") + ")" };
+                }
+                return { status: "error", msg: "OPPO 扫码确认失败 [validate]: " + oppoExtractErr(valRes, "无 ticket") };
+            }
+            ticket = String(valRes.data.ticket);
         }
-        const ticket = String(valRes.data.ticket);
 
         const loginRes = await oppoIdentityV1Post(p, "/identity/v1/authn/login", {
             packages: [oc.pkgHost],
@@ -3686,7 +3905,9 @@ var _NETEASE_ALL = (function () {
             return { status: "error", msg: "OPPO 扫码换票失败 [login]: " + oppoExtractErr(loginRes, "无数据") };
         }
         const lr = loginRes.data;
-        if (!isPlainObject(lr.accountToken) || !lr.accountToken.idToken || !lr.ssoid) {
+        const hasIdToken = isPlainObject(lr.accountToken) && Boolean(lr.accountToken.idToken);
+        const hasSecMap = isPlainObject(lr.secondaryTokenMap) && Object.keys(lr.secondaryTokenMap).some((k) => Boolean(lr.secondaryTokenMap[k]));
+        if (!lr.ssoid || (!hasIdToken && !hasSecMap)) {
             delete gs.pendingQr.oppo;
             saveState(state);
             return { status: "error", msg: "OPPO 扫码返回字段异常: keys=" + Object.keys(lr).join(",") };
@@ -3709,32 +3930,12 @@ var _NETEASE_ALL = (function () {
         cred.loginResp = loginResp;
         const sdkVer = parseInt(cfg.sdk_version, 10) || 6070105;
         let dev = ensureOppoDevice(state, gid, String(loginResp.deviceId || ""));
-        let secondaryToken = oppoPickSecondaryToken(cred);
-        let diag = "cached";
-
-        let loginRes = null;
-        if (secondaryToken) {
-            try { loginRes = await oppoCallGameSdkLogin(cfg.package_name, secondaryToken, dev, sdkVer); } catch (_) {}
-        }
-        if (!loginRes || (loginRes.code && loginRes.code !== "200") || !loginRes.ticket) {
-            let refreshResp = null;
-            try { refreshResp = await oppoRefreshOpenAccount(dev, loginResp); } catch (_) {}
-            if (!refreshResp || refreshResp.success !== true || !isPlainObject(refreshResp.data)) return null;
-            const d = refreshResp.data;
-            if (isPlainObject(d.secondaryTokenMap) && Object.keys(d.secondaryTokenMap).length > 0) {
-                cred.secondaryTokenMap = Object.assign({}, d.secondaryTokenMap);
-                loginResp.secondaryTokenMap = Object.assign({}, loginResp.secondaryTokenMap || {}, d.secondaryTokenMap);
-            }
-            if (d.deviceId) {
-                loginResp.deviceId = String(d.deviceId);
-                dev = ensureOppoDevice(state, gid, loginResp.deviceId);
-            }
-            secondaryToken = oppoPickSecondaryToken(cred);
-            if (!secondaryToken) return null;
-            loginRes = await oppoCallGameSdkLogin(cfg.package_name, secondaryToken, dev, sdkVer);
-            diag = "rt_ok";
-        }
-        if (!loginRes || (loginRes.code && loginRes.code !== "200") || !loginRes.ticket) return null;
+        const gRes = await oppoEnsureGameLogin(state, gid, cfg.package_name, cred, dev, sdkVer, true);
+        dev = gRes.dev;
+        const secondaryToken = gRes.secondaryToken;
+        const loginRes = gRes.loginRes;
+        const diag = gRes.diag;
+        if (!oppoIsValidGameLogin(loginRes)) return null;
 
         const roleRes = await oppoCallGameSdkLatestRole(cfg.package_name, secondaryToken, dev, sdkVer);
         const acctList = roleRes.accounts.length > 0 ? roleRes.accounts : loginRes.fallbackAccounts;
@@ -5011,16 +5212,24 @@ var _NETEASE_ALL = (function () {
         const dev = await ucInitConfig(state, gid, false);
         const res = await ucCallApi(cfg, dev, "unifiedAccount.sendSmsCode", { mobile: m, countryCode: cc });
         const st = (res && res.state) || {};
-        if (Number(st.code) === 1) return { ok: true };
+        const sc1 = Number(st.code);
+        if (sc1 === 1) return { ok: true };
+        if (sc1 === 112 || sc1 === 113 || sc1 === 213) {
+            return { ok: false, error: "触发九游安全风控(code=" + sc1 + ")，暂不支持自动过验，请稍后重试" };
+        }
         // If SI or key expired, re-init once and retry
-        if (Number(st.code) !== 1 && dev.si) {
+        if (sc1 !== 1 && dev.si) {
             dev.rsaVer = CHANNEL_COMMON.uc.initRsaVer;
             dev.rsaPubKeyB64 = CHANNEL_COMMON.uc.initRsaPubKeyB64;
             dev.si = "";
             await ucInitConfig(state, gid, true);
             const retry = await ucCallApi(cfg, dev, "unifiedAccount.sendSmsCode", { mobile: m, countryCode: cc });
             const st2 = (retry && retry.state) || {};
-            if (Number(st2.code) === 1) return { ok: true };
+            const sc2 = Number(st2.code);
+            if (sc2 === 1) return { ok: true };
+            if (sc2 === 112 || sc2 === 113 || sc2 === 213) {
+                return { ok: false, error: "触发九游安全风控(code=" + sc2 + ")，暂不支持自动过验，请稍后重试" };
+            }
             return { ok: false, error: String(st2.msg || ("发送失败 code=" + st2.code)) };
         }
         return { ok: false, error: String(st.msg || ("发送失败 code=" + st.code)) };
@@ -5244,6 +5453,9 @@ var _NETEASE_ALL = (function () {
             notify((game ? game.name : gid) + " 九游 登录成功", nick, tip);
             return { ok: true, nick };
         }
+        if (sc === 112 || sc === 113 || sc === 213) {
+            return { ok: false, error: "触发九游安全风控(code=" + sc + ")，暂不支持自动过验，请稍后重试" };
+        }
         return { ok: false, error: String(st.msg || ("登录失败 code=" + st.code)) };
     }
 
@@ -5316,6 +5528,8 @@ var _NETEASE_ALL = (function () {
         if (!cred.sid || !cred.accountId) return null;
         return {
             channel: "uc_platform",
+            loginChannel: String(cfg.login_channel || "uc_platform"),
+            appChannel: String(cfg.app_channel || "uc_platform"),
             sdkVersion: cfg.sdk_version,
             uid: String(cred.accountId),
             session: String(cred.sid),
@@ -6684,7 +6898,14 @@ var _NETEASE_ALL = (function () {
     async function handleMpayExchangeTokenResponse(context, request, response) {
         const url = getReqUrl(request);
         const bodyStr = typeof request.body === "string" ? request.body : "";
-        const reqGameId = shortMpayGameId(getUrlQueryParam(url, "jf_game_id") || getUrlQueryParam(url, "game_id"));
+        const bodyQ = bodyStr ? parseQuery(bodyStr) : {};
+        const reqGameId = shortMpayGameId(
+            getUrlQueryParam(url, "jf_game_id") ||
+            getUrlQueryParam(url, "game_id") ||
+            bodyQ.jf_game_id ||
+            bodyQ.game_id ||
+            ""
+        );
         const statusCode = Number(response.statusCode || 0);
         const rawBody = typeof response.body === "string" ? response.body : "";
         const state = await loadState();
@@ -6716,12 +6937,13 @@ var _NETEASE_ALL = (function () {
                 const u = isPlainObject(obj && obj.user) ? obj.user : null;
                 const ch = u ? String(u.login_channel || "") : "";
                 const reqGs = reqGameId && getGame(reqGameId) ? getGameState(state, reqGameId) : null;
-                const allowQrCapture = !reqGs || reqGs.activeMode !== "ios";
+                const allowQrCapture = !reqGs || reqGs.activeMode !== "ios" || Boolean(state.qrRemember);
                 if (ch) {
                     state.lastQrChannel = { gameId: reqGameId || "", channel: ch, createdAt: Date.now() };
                     if (ch === "netease") state.lastQrSauth = null;
                     saveState(state);
                 }
+                let qrDisplayLabel = "";
                 if (ch && ch !== "netease" && allowQrCapture) {
                     const pcExt = isPlainObject(u.pc_ext_info) ? u.pc_ext_info : {};
                     const topExt = isPlainObject(obj.ext_info) ? obj.ext_info : {};
@@ -6734,7 +6956,63 @@ var _NETEASE_ALL = (function () {
                         sauthObj = decodeSauthJsonFlexible(rawExtra.SAUTH_JSON).obj;
                     }
                     if (sauthObj) {
-                        state.lastQrSauth = { gameId: reqGameId || "", channel: ch, sauth: sauthObj, createdAt: Date.now() };
+                        const effGid =
+                            (reqGameId && getGame(reqGameId) ? reqGameId : "") ||
+                            shortMpayGameId(sauthObj.gameid || topExt.src_jf_game_id || topExt.from_game_id || topExt.src_game_id || "");
+                        const targetGs = effGid && getGame(effGid) ? getGameState(state, effGid) : reqGs;
+                        const savedUid = String(sauthObj.sdkuid || u.id || "");
+                        const chNameMap = {
+                            nearme_vivo: "VIVO", oppo: "OPPO", huawei: "华为", honor_sdk: "荣耀",
+                            harmony: "鸿蒙", xiaomi_app: "小米", bilibili_sdk: "B站", uc_platform: "九游",
+                            "4399com": "4399", myapp: "应用宝", kuaishou_new: "快手", "233leyuan": "233乐园",
+                            "360_assistant": "360", flyme: "魅族", lenovo_open: "联想", baidu: "百度",
+                            coolpad_sdk: "酷派", gionee: "金立", nubia: "努比亚", nubia_2: "努比亚",
+                            blackshark_sdk: "黑鲨", douyin: "抖音", toutiao_sdk: "头条", sogou: "搜狗",
+                            guopan: "果盘", appchina: "应用汇", dangle: "当乐", "52tt": "TT语音",
+                        };
+                        const uidTail = savedUid.length >= 4 ? ("(" + savedUid.slice(-4) + ")") : "";
+                        qrDisplayLabel = (chNameMap[ch] || ch) + "扫码" + uidTail;
+                        const qrExt = isPlainObject(obj.ext_info) ? Object.assign({}, obj.ext_info, { is_remember: true }) : { is_remember: true };
+                        const qrUser = Object.assign({
+                            login_type: 17,
+                            account: ch + "_" + savedUid,
+                            client_username: qrDisplayLabel,
+                            display_username: qrDisplayLabel,
+                            nickname: qrDisplayLabel,
+                            avatar: "",
+                            bind_user_id: "",
+                            need_aas: 0,
+                            need_mask: 0,
+                            realname_status: 2,
+                            realname_verify_status: 2,
+                            verify_status: 0,
+                            mobile_bind_status: 0,
+                            related_login_status: 0,
+                            detect_is_new_user: false,
+                            is_new: false,
+                        }, u);
+                        if (!qrUser.login_type) qrUser.login_type = 17;
+                        const rec = {
+                            gameId: effGid || reqGameId || "",
+                            channel: ch,
+                            uid: savedUid,
+                            sauth: sauthObj,
+                            qrUser,
+                            qrExtInfo: qrExt,
+                            createdAt: Date.now(),
+                        };
+                        state.lastQrSauth = rec;
+                        if (targetGs && Boolean(state.qrRemember) && savedUid) {
+                            if (!isPlainObject(targetGs.savedQrUsers)) targetGs.savedQrUsers = {};
+                            targetGs.savedQrUsers[savedUid] = rec;
+                            const uids = Object.keys(targetGs.savedQrUsers);
+                            if (uids.length > 10) {
+                                uids.sort((a, b) => Number((targetGs.savedQrUsers[a] && targetGs.savedQrUsers[a].createdAt) || 0) - Number((targetGs.savedQrUsers[b] && targetGs.savedQrUsers[b].createdAt) || 0));
+                                while (uids.length > 10) delete targetGs.savedQrUsers[uids.shift()];
+                            }
+                            targetGs.savedQrSauth = rec;
+                        }
+                        log("mpay qr_sauth_save", "gid=" + (effGid || "?") + " ch=" + ch + " uid=" + savedUid + " persist=" + Boolean(targetGs && state.qrRemember));
                         saveState(state);
                     }
                 }
@@ -6744,11 +7022,102 @@ var _NETEASE_ALL = (function () {
                     if (isPlainObject(u.pc_ext_info)) {
                         u.pc_ext_info.is_remember = true;
                     }
+                    if (ch && ch !== "netease") {
+                        if (!u.login_type) u.login_type = 17;
+                        if (qrDisplayLabel) {
+                            if (!u.display_username) u.display_username = qrDisplayLabel;
+                            if (!u.client_username) u.client_username = qrDisplayLabel;
+                            if (!u.nickname) u.nickname = qrDisplayLabel;
+                        }
+                    }
                     return setModifiedJsonBody(response, JSON.stringify(obj));
                 }
             } catch (_) {}
         }
         return response;
+    }
+
+    function findSavedQrUser(gs, uid) {
+        if (!isPlainObject(gs) || !uid) return null;
+        const key = String(uid);
+        if (isPlainObject(gs.savedQrUsers) && isPlainObject(gs.savedQrUsers[key]) && isPlainObject(gs.savedQrUsers[key].sauth)) {
+            return gs.savedQrUsers[key];
+        }
+        if (isPlainObject(gs.savedQrSauth) && isPlainObject(gs.savedQrSauth.sauth) && String(gs.savedQrSauth.uid || "") === key) {
+            return gs.savedQrSauth;
+        }
+        return null;
+    }
+
+    function parseJwtExp(tok) {
+        if (typeof tok !== "string") return 0;
+        const parts = tok.split(".");
+        if (parts.length !== 3) return 0;
+        try {
+            let b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+            while (b64.length % 4) b64 += "=";
+            const obj = JSON.parse(base64DecodeUtf8(b64));
+            return Number(obj && obj.exp) || 0;
+        } catch (_) {
+            return 0;
+        }
+    }
+
+    async function refreshNeteaseQrAccessToken(gameProfile, sauthUrl, pathGameId, refreshToken) {
+        if (!gameProfile || !gameProfile.sign_key || !refreshToken) return "";
+        const m = /^(https:\/\/[^/]+)(\/[^/]+\/sdk)\/uni_sauth/.exec(String(sauthUrl || ""));
+        if (!m) return "";
+        const refreshPath = m[2] + "/iam/oauth2/refresh";
+        const refreshUrl = m[1] + refreshPath;
+        const body = JSON.stringify({ refresh_token: String(refreshToken) });
+        const ts = String(Math.floor(Date.now() / 1000));
+        const nonce = randomHex(32).toUpperCase();
+        const sign = hmacSha256Hex(gameProfile.sign_key, "POST" + refreshPath + body + "\n" + ts + "\n" + nonce);
+        const resp = await fetchDirect(refreshUrl, "POST", {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+            "X-Gas-Timestamp": ts,
+            "X-Gas-Nonce": nonce,
+            "X-Client-Sign": sign,
+            "X-Common-SDK": "ios=2.9.3",
+        }, body);
+        let d = {};
+        try { d = JSON.parse(resp.body || "{}"); } catch (_) {}
+        const tok =
+            (typeof d.access_token === "string" && d.access_token) ||
+            (isPlainObject(d.data) && typeof d.data.access_token === "string" && d.data.access_token) ||
+            (isPlainObject(d.oauth2) && typeof d.oauth2.access_token === "string" && d.oauth2.access_token) ||
+            "";
+        const diag = "http=" + resp.statusCode + " body=" + String(resp.body || "").slice(0, 180).replace(/[\r\n]+/g, " ");
+        log("mpay oauth2_refresh", "game=" + pathGameId + " " + diag);
+        if (Number(resp.statusCode) === 200 && (d.code === 200 || d.code === "200") && tok) {
+            return tok;
+        }
+        return "";
+    }
+
+    async function handleMpayGameUserResponse(rawGameId, uid, subPath, response) {
+        const sid = shortMpayGameId(rawGameId);
+        const game = getGame(sid);
+        if (!game || !uid) return response;
+        const state = await loadState();
+        if (!state.qrRemember) return response;
+        const gs = getGameState(state, sid);
+        const saved = findSavedQrUser(gs, uid);
+        if (!saved || !isPlainObject(saved.qrUser)) return response;
+        if (gs.activeMode !== "official" || isQrBridgeReady(state, sid)) return response;
+        const sub = String(subPath || "").toLowerCase();
+        log("mpay game_user_persist", "game=" + sid + " ch=" + String(saved.channel || "") + " uid=" + uid + (sub ? " sub=" + sub : ""));
+        if (sub === "logout") {
+            return setJsonResponse(response, 200, { code: 0 });
+        }
+        if (sub === "user_center") {
+            return setJsonResponse(response, 200, { code: 0, user: saved.qrUser, entry_list: [], buttons: [] });
+        }
+        return setJsonResponse(response, 200, {
+            user: saved.qrUser,
+            ext_info: isPlainObject(saved.qrExtInfo) ? saved.qrExtInfo : { is_remember: true },
+        });
     }
 
     async function handleMpayUsersApiRequest(context, request, pathStr, qs) {
@@ -6903,6 +7272,13 @@ var _NETEASE_ALL = (function () {
             Date.now() - Number(state.lastQrSauth.createdAt || 0) < 30000
                 ? state.lastQrSauth
                 : null;
+        const savedQrCand = Boolean(state.qrRemember) ? findSavedQrUser(gs, payload.sdkuid || "") : null;
+        const savedQrSauth =
+            savedQrCand &&
+            (!payload.login_channel || payload.login_channel === "netease" || payload.login_channel === savedQrCand.channel)
+                ? savedQrCand
+                : null;
+        const activeQrSauth = recentQrSauth || savedQrSauth;
         const recentNeteaseQr = recentQrCh === "netease";
         const useSimBridge = Boolean(gameProfile.use_simulator_bridge);
         const staleSimulator = useSimBridge && payload.login_channel === "netease_simulator";
@@ -6917,7 +7293,7 @@ var _NETEASE_ALL = (function () {
         }
         const isScannedThirdParty =
             mode === "official" &&
-            (Boolean(recentQrSauth) ||
+            (Boolean(activeQrSauth) ||
                 (payload.platform === "ios" && Boolean(payload.login_channel) && payload.login_channel !== "netease"));
 
         if (mode === "ios") {
@@ -6992,11 +7368,28 @@ var _NETEASE_ALL = (function () {
 
         let session = null;
         if (mode === "official" && isScannedThirdParty) {
-            const sq = recentQrSauth ? recentQrSauth.sauth : null;
-            const ch = String((recentQrSauth && recentQrSauth.channel) || (sq && sq.login_channel) || payload.login_channel || "");
+            const sq = activeQrSauth ? Object.assign({}, activeQrSauth.sauth) : null;
+            const ch = String((activeQrSauth && activeQrSauth.channel) || (sq && sq.login_channel) || payload.login_channel || "");
             if (recentQrSauth) {
                 state.lastQrSauth = null;
                 saveState(state);
+            } else if (savedQrSauth && sq && savedQrSauth.refreshToken) {
+                const nowSec = Math.floor(Date.now() / 1000);
+                const tokExp = parseJwtExp(sq.access_token);
+                const refExp = parseJwtExp(savedQrSauth.refreshToken);
+                if ((!refExp || nowSec < refExp - 60) && (!tokExp || nowSec >= tokExp - 43200)) {
+                    try {
+                        const newTok = await refreshNeteaseQrAccessToken(gameProfile, getReqUrl(request), pathGameId, savedQrSauth.refreshToken);
+                        if (newTok) {
+                            sq.access_token = newTok;
+                            savedQrSauth.sauth = Object.assign({}, savedQrSauth.sauth, { access_token: newTok });
+                            savedQrSauth.refreshedAt = Date.now();
+                            saveState(state);
+                        }
+                    } catch (err) {
+                        log("mpay oauth2_refresh_err", formatErr(err));
+                    }
+                }
             }
             const extraReq = {};
             const extraSeed = {};
@@ -7122,12 +7515,14 @@ var _NETEASE_ALL = (function () {
             injectPlatformProp: Boolean(gameProfile.inject_platform_prop),
             useSimulatorBridge: useSimBridge,
             diag: session.diag,
+            savedQrUid: (!recentQrSauth && savedQrSauth) ? String(savedQrSauth.uid || "") : "",
+            qrRefreshUid: (Boolean(state.qrRemember) && activeQrSauth && activeQrSauth.uid) ? String(activeQrSauth.uid) : "",
             seedObj,
         });
         return request;
     }
 
-    function handleUniSauthResponse(context, response, match) {
+    async function handleUniSauthResponse(context, response, match) {
         const pathGameId = match[2] || "";
         const rawPlan = takeCtxSlot(context, "sauthPlan_" + pathGameId, 30000);
         const plan = isPlainObject(rawPlan) ? rawPlan : null;
@@ -7140,7 +7535,15 @@ var _NETEASE_ALL = (function () {
         if (plan.kind === "ios_reset") {
             try {
                 const respObj = JSON.parse(rawBody);
-                if (statusCode === 200 && isPlainObject(respObj) && (respObj.code === 200 || respObj.code === "200")) {
+                if (plan.savedQrUid && isPlainObject(respObj) && (respObj.code === 401 || respObj.code === "401")) {
+                const st = await loadState();
+                const g = getGameState(st, pathGameId);
+                if (isPlainObject(g.savedQrUsers)) delete g.savedQrUsers[plan.savedQrUid];
+                if (isPlainObject(g.savedQrSauth) && String(g.savedQrSauth.uid || "") === plan.savedQrUid) g.savedQrSauth = null;
+                saveState(st);
+                log("mpay saved_qr_expired", "game=" + pathGameId + " uid=" + plan.savedQrUid);
+            }
+            if (statusCode === 200 && isPlainObject(respObj) && (respObj.code === 200 || respObj.code === "200")) {
                     const loginObj = JSON.parse(base64DecodeUtf8(respObj.unisdk_login_json));
                     if (isPlainObject(loginObj)) {
                         let props = loginObj.props;
@@ -7227,8 +7630,27 @@ var _NETEASE_ALL = (function () {
 
         try {
             const respObj = JSON.parse(rawBody);
+            if (plan.savedQrUid && isPlainObject(respObj) && (respObj.code === 401 || respObj.code === "401")) {
+                const st = await loadState();
+                const g = getGameState(st, pathGameId);
+                if (isPlainObject(g.savedQrUsers)) delete g.savedQrUsers[plan.savedQrUid];
+                if (isPlainObject(g.savedQrSauth) && String(g.savedQrSauth.uid || "") === plan.savedQrUid) g.savedQrSauth = null;
+                saveState(st);
+                log("mpay saved_qr_expired", "game=" + pathGameId + " uid=" + plan.savedQrUid);
+            }
             if (statusCode === 200 && isPlainObject(respObj) && (respObj.code === 200 || respObj.code === "200")) {
                 const loginObj = JSON.parse(base64DecodeUtf8(respObj.unisdk_login_json));
+                if (plan.qrRefreshUid && isPlainObject(loginObj) && isPlainObject(loginObj.oauth2) && typeof loginObj.oauth2.refresh_token === "string" && loginObj.oauth2.refresh_token) {
+                    const st = await loadState();
+                    const g = getGameState(st, pathGameId);
+                    const rec = findSavedQrUser(g, plan.qrRefreshUid);
+                    if (rec) {
+                        rec.refreshToken = loginObj.oauth2.refresh_token;
+                        rec.refreshUpdatedAt = Date.now();
+                        saveState(st);
+                        log("mpay saved_qr_rt", "game=" + pathGameId + " uid=" + plan.qrRefreshUid);
+                    }
+                }
                 if (isPlainObject(loginObj) && isPlainObject(plan.seedObj)) {
                     const seedJson = JSON.stringify(plan.seedObj);
                     const finalUid = String(loginObj.sdkuid || plan.uid);
@@ -7524,6 +7946,7 @@ select,input{padding:8px 10px;border-radius:8px;border:1px solid var(--border);f
 <div class="modal" id="qrModal"><div class="mbox">
   <div class="title" id="qrTitle">扫码登录</div>
   <div id="qrBox">加载中...</div>
+  <div id="qrCapBox" style="display:none;width:300px;max-width:100%;margin:10px auto;padding:10px;border-radius:12px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.08)"></div>
   <div class="status" id="qrStatus">等待扫码...</div>
   <div class="tip" id="qrTip"></div>
   <div class="btns" style="justify-content:center">
@@ -7664,14 +8087,14 @@ const PANEL_PREFIX="${PANEL_PATH}";
 let curGame=(new URLSearchParams(location.search)).get("game")||"";
 let curGameName="当前游戏";
 let curSelCh="",lastState=null;
-let pollTimer=null,activeQrCh=null,polling=false,pollAbort=null,pollStartedAt=0,pollSeq=0,qrDone=true,lastResumeAt=0,toastTimer=null;
+let pollTimer=null,activeQrCh=null,polling=false,pollAbort=null,qrStartAbort=null,pollStartedAt=0,pollSeq=0,qrDone=true,lastResumeAt=0,toastTimer=null;
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
 function toast(m){const t=document.getElementById("toast");t.textContent=m;t.style.display="block";if(toastTimer)clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.display="none",2200);}
 function withGame(p){if(!curGame)return p;return p+(p.indexOf("?")>=0?"&":"?")+"game="+encodeURIComponent(curGame);}
 let verifyingKey="";const verifyState={};
 function vKey(ch,aid){return curGame+":"+ch+":"+(aid||"");}
 function clearVerifyChannel(ch){const p=curGame+":"+ch+":";for(const k of Object.keys(verifyState)){if(k.indexOf(p)===0)delete verifyState[k];}}
-async function api(p,opt){const r=await fetch(PANEL_PREFIX+"/api/"+withGame(p),opt);return r.json();}
+async function api(p,opt){const r=await fetch(PANEL_PREFIX+"/api/"+withGame(p),opt);if(r.status===404||r.status>=500||r.status<200)throw new Error("HTTP "+r.status);return r.json();}
 function renderAll(st){
   if(!st)return;
   lastState=st;
@@ -7703,8 +8126,10 @@ function renderAll(st){
   if(activeCh){
     html+='<div class="act-bar" data-act="focus_ch" data-id="'+esc(activeCh.id)+'"><span class="ab-txt">当前生效：'+esc(activeCh.shortName||activeCh.name)+(activeCh.nick?' · '+esc(activeCh.nick):'')+'</span><span class="ab-go">查看</span></div>';
   }
-  html+='<div class="div"></div>';
-  html+='<div class="opt"><div><div class="ot">记住扫码账号</div><div class="od">通用扫码登录免重复扫码</div></div><label class="sw"><input type="checkbox" id="qrRemToggle"'+(st.qrRemember?' checked':'')+'><span></span></label></div>';
+  if(!activeCh){
+    html+='<div class="div"></div>';
+    html+='<div class="opt"><div><div class="ot">记住扫码账号</div><div class="od">通用扫码登录免重复扫码</div></div><label class="sw"><input type="checkbox" id="qrRemToggle"'+(st.qrRemember?' checked':'')+'><span></span></label></div>';
+  }
   if(st.appScheme){
     html+='<div class="div"></div>';
     html+='<div class="opt"><div class="ot">启动 '+esc(curGameName)+'</div><a class="btn sm primary" style="white-space:nowrap" href="'+esc(st.appScheme)+'://">打开游戏 ↗</a></div>';
@@ -7848,13 +8273,19 @@ async function openQr(ch,name){
   closeQr();activeQrCh=ch;qrDone=true;
   document.getElementById("qrTitle").textContent=curGameName+" · "+name;
   const qb=document.getElementById("qrBox");qb.style.display="";qb.innerHTML="正在获取二维码...";
+  hideOppoQrCaptcha();
   document.getElementById("qrStatus").textContent="初始化中...";
   document.getElementById("qrTip").textContent="";
   document.getElementById("qrWebBtn").style.display="none";
   const gb=document.getElementById("qrGrantBtn");gb.disabled=false;gb.style.display="none";
   document.getElementById("qrModal").classList.add("open");
+  let sc=null,stm=null;
   try{
-    const r=await api("qr/start?ch="+encodeURIComponent(ch));
+    if(typeof AbortController!=="undefined"){
+      sc=new AbortController();qrStartAbort=sc;
+      stm=setTimeout(()=>{try{sc.abort();}catch(_){}},18000);
+    }
+    const r=await api("qr/start?ch="+encodeURIComponent(ch),sc?{signal:sc.signal}:undefined);
     if(activeQrCh!==ch)return;
     if(!r.ok){document.getElementById("qrStatus").textContent=r.error||"获取失败";document.getElementById("qrBox").innerHTML="";if(r.webUrl){const wb=document.getElementById("qrWebBtn");wb.href=r.webUrl;wb.textContent=r.webLabel||"网页登录";if(r.webUrl.indexOf("http")===0)wb.setAttribute("target","_blank");else wb.removeAttribute("target");wb.style.display="inline-flex";}return;}
     if(r.kind==="img")document.getElementById("qrBox").innerHTML='<img src="'+r.qrImg+'">';
@@ -7863,7 +8294,8 @@ async function openQr(ch,name){
     document.getElementById("qrStatus").textContent="等待扫码确认...";
     if(r.webUrl){const wb=document.getElementById("qrWebBtn");wb.href=r.webUrl;wb.textContent=r.webLabel||"本机网页登录";if(r.webUrl.indexOf("http")===0)wb.setAttribute("target","_blank");else wb.removeAttribute("target");wb.style.display="inline-flex";}
     qrDone=false;pollLoop();
-  }catch(e){document.getElementById("qrStatus").textContent="请求异常："+e;}
+  }catch(e){if(activeQrCh===ch)document.getElementById("qrStatus").textContent="请求异常："+e;}
+  finally{if(stm)clearTimeout(stm);if(qrStartAbort===sc)qrStartAbort=null;}
 }
 async function pollLoop(){
   if(!activeQrCh||qrDone||polling)return;
@@ -7874,7 +8306,7 @@ async function pollLoop(){
   try{
     if(typeof AbortController!=="undefined"){
       ctrl=new AbortController();pollAbort=ctrl;
-      tm=setTimeout(()=>{try{ctrl.abort();}catch(_){}},isLong?22000:10000);
+      tm=setTimeout(()=>{try{ctrl.abort();}catch(_){}},isLong?18000:10000);
     }
     const r=await api("qr/poll?ch="+encodeURIComponent(ch),ctrl?{signal:ctrl.signal}:undefined);
     if(activeQrCh!==ch||pollSeq!==seq)return;
@@ -7889,6 +8321,14 @@ async function pollLoop(){
       document.getElementById("qrStatus").textContent=r.msg||"该账号尚未授权此游戏";
       document.getElementById("qrTip").textContent=r.tip||"";
       const gb=document.getElementById("qrGrantBtn");gb.disabled=false;gb.style.display="inline-flex";
+      return;
+    }else if(r.status==="need_captcha"&&ch==="oppo"){
+      qrDone=true;
+      showOppoQrCaptcha(r.captchaDomain,r.captchaAppId,r.msg,r.tip);
+      return;
+    }else if(r.status==="need_verify"&&ch==="oppo"){
+      qrDone=true;
+      openOppoVerifyOverlay(r.verifyUrl,r.verifyOrigin,r.msg,r.tip);
       return;
     }else if(r.status==="scanned"){
       document.getElementById("qrStatus").textContent="已扫码，请在手机上确认...";
@@ -7937,7 +8377,136 @@ async function confirmQrGrant(){
     document.getElementById("qrStatus").textContent="请求异常："+e;
   }
 }
-function closeQr(){activeQrCh=null;qrDone=true;pollSeq++;polling=false;pollStartedAt=0;if(pollTimer){clearTimeout(pollTimer);pollTimer=null;}if(pollAbort){try{pollAbort.abort();}catch(_){}pollAbort=null;}document.getElementById("qrModal").classList.remove("open");}
+let oppoDxPromise=null,oppoStepBusy=false,oppoVerifyOv=null,oppoVerifyPort=null,oppoVerifyMsgFn=null;
+function hideOppoQrCaptcha(){
+  const cb=document.getElementById("qrCapBox");
+  if(cb){cb.style.display="none";cb.innerHTML="";}
+}
+function closeOppoVerifyOverlay(){
+  if(oppoVerifyMsgFn){window.removeEventListener("message",oppoVerifyMsgFn);oppoVerifyMsgFn=null;}
+  if(oppoVerifyPort){try{oppoVerifyPort.onmessage=null;oppoVerifyPort.close();}catch(_){}oppoVerifyPort=null;}
+  if(oppoVerifyOv&&oppoVerifyOv.parentNode){oppoVerifyOv.parentNode.removeChild(oppoVerifyOv);}
+  oppoVerifyOv=null;
+}
+function loadOppoDxSdk(domain){
+  if(window._dx&&typeof window._dx.Captcha==="function")return Promise.resolve();
+  if(oppoDxPromise)return oppoDxPromise;
+  const d=(domain||"https://captcha-sec.heytapmobi.com").replace(/\\/+$/,"");
+  oppoDxPromise=new Promise((resolve,reject)=>{
+    const sc=document.createElement("script");
+    sc.src=d+"/dx-captcha/index.js";
+    sc.crossOrigin="anonymous";
+    let settled=false;
+    const t=setTimeout(()=>{if(!settled){settled=true;oppoDxPromise=null;reject(new Error("滑块组件加载超时"));}},12000);
+    sc.onload=()=>{if(!settled){settled=true;clearTimeout(t);if(window._dx&&typeof window._dx.Captcha==="function")resolve();else{oppoDxPromise=null;reject(new Error("滑块组件初始化失败"));}}};
+    sc.onerror=()=>{if(!settled){settled=true;clearTimeout(t);oppoDxPromise=null;reject(new Error("滑块组件加载失败"));}};
+    document.body.appendChild(sc);
+  });
+  return oppoDxPromise;
+}
+async function showOppoQrCaptcha(domain,appId,msg,tip){
+  if(activeQrCh!=="oppo")return;
+  const d=(domain||"https://captcha-sec.heytapmobi.com").replace(/\\/+$/,"");
+  const aid=appId||"4060aaa7cc8011b8664cb83cf655c3c0";
+  const qb=document.getElementById("qrBox"),cb=document.getElementById("qrCapBox");
+  if(qb)qb.style.display="none";
+  if(cb){cb.style.display="block";cb.innerHTML='<div style="padding:48px 0;color:#6b7280;font-size:13px">正在加载 OPPO 安全滑块...</div>';}
+  document.getElementById("qrStatus").textContent=msg||"OPPO 触发安全校验，请完成下方滑块验证";
+  document.getElementById("qrTip").textContent=tip||"验证通过后将自动登录，无需重新扫码";
+  try{
+    await loadOppoDxSdk(d);
+    if(activeQrCh!=="oppo")return;
+    cb.innerHTML="";
+    const host=document.createElement("div");
+    cb.appendChild(host);
+    window._dx.Captcha(host,{
+      appId:aid,language:"zh_CN",width:Math.min(280,Math.max(220,(cb.clientWidth||300)-20)),
+      isSaaS:false,apiServer:d,constIDServer:d+"/udid/c1",constID_js:d+"/dx-captcha/libs/const-id.js",
+      ua_js:d+"/dx-captcha/libs/greenseer.js",publicPath:d+"/dx-captcha/",style:"embed",
+      constID_options:{iframeUrl:false},
+      success:function(token){
+        const code=JSON.stringify({success:true,provider:"DINGXIANG",result:JSON.stringify({ret:0,ticket:String(token||"")})});
+        submitOppoQrStep("captcha="+encodeURIComponent(code),"滑块已通过，正在完成 OPPO 登录...",{d,aid});
+      },
+      fail:function(){if(activeQrCh==="oppo")document.getElementById("qrStatus").textContent="滑块验证未通过，请重试";}
+    });
+  }catch(e){
+    if(activeQrCh!=="oppo")return;
+    hideOppoQrCaptcha();
+    document.getElementById("qrStatus").textContent=(e&&e.message?e.message:"滑块加载失败")+"，请改用下方「网页登录」";
+  }
+}
+function openOppoVerifyOverlay(verifyUrl,verifyOrigin,msg,tip){
+  if(activeQrCh!=="oppo"||!verifyUrl)return;
+  closeOppoVerifyOverlay();
+  const origin=(verifyOrigin||"https://id.heytap.com").replace(/\\/+$/,"");
+  const qb=document.getElementById("qrBox");if(qb)qb.style.display="none";
+  document.getElementById("qrStatus").textContent=msg||"OPPO 触发二次安全校验，请在弹出的验证页中完成验证";
+  document.getElementById("qrTip").textContent=tip||"验证通过后将自动登录，无需重新扫码";
+  const ov=document.createElement("div");
+  ov.style.cssText="position:fixed;inset:0;z-index:2147483647;background:#fff;display:flex;flex-direction:column;";
+  const bar=document.createElement("div");
+  bar.style.cssText="height:46px;padding:0 14px;background:#111827;color:#fff;display:flex;align-items:center;justify-content:space-between;font-size:14px;flex-shrink:0;";
+  const title=document.createElement("span");title.textContent="OPPO 二次安全校验";
+  const cancelBtn=document.createElement("button");cancelBtn.type="button";cancelBtn.textContent="取消";
+  cancelBtn.style.cssText="background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:8px;padding:6px 12px;font-size:13px;cursor:pointer;";
+  cancelBtn.onclick=function(){closeOppoVerifyOverlay();if(activeQrCh==="oppo")document.getElementById("qrStatus").textContent="已取消二次安全校验，可重新扫码或改用「网页登录」";};
+  bar.appendChild(title);bar.appendChild(cancelBtn);
+  const fr=document.createElement("iframe");
+  fr.style.cssText="flex:1;width:100%;border:0;background:#fff;";
+  fr.setAttribute("allow","clipboard-read; clipboard-write");
+  function bindChannel(){
+    if(oppoVerifyMsgFn){window.removeEventListener("message",oppoVerifyMsgFn);oppoVerifyMsgFn=null;}
+    if(oppoVerifyPort){try{oppoVerifyPort.onmessage=null;oppoVerifyPort.close();}catch(_){}oppoVerifyPort=null;}
+    const mc=new MessageChannel();oppoVerifyPort=mc.port1;
+    mc.port1.onmessage=function(ev){
+      const d=ev&&ev.data;if(!d||typeof d!=="object")return;
+      if(d.type==="validate_success"&&d.ticket){
+        closeOppoVerifyOverlay();
+        submitOppoQrStep("verifyTicket="+encodeURIComponent(String(d.ticket))+"&processToken="+encodeURIComponent(d.processToken?String(d.processToken):""),"二次验证已通过，正在完成 OPPO 登录...");
+      }else if(d.type==="close"){
+        closeOppoVerifyOverlay();
+        if(activeQrCh==="oppo")document.getElementById("qrStatus").textContent="已取消二次安全校验，可重新扫码或改用「网页登录」";
+      }
+    };
+    oppoVerifyMsgFn=function(ev){
+      if(ev.origin!==origin)return;
+      if(ev.data==="[MessageChannelDelegator-name]: identify$$channel_loaded$$"){
+        if(fr.contentWindow){try{fr.contentWindow.postMessage("[MessageChannelDelegator-name]: identify$$message_channel_port_passed$$",origin,[mc.port2]);}catch(_){}}
+        window.removeEventListener("message",oppoVerifyMsgFn);oppoVerifyMsgFn=null;
+      }
+    };
+    window.addEventListener("message",oppoVerifyMsgFn);
+  }
+  bindChannel();
+  let firstLoad=true;
+  fr.addEventListener("load",function(){if(firstLoad){firstLoad=false;return;}bindChannel();});
+  fr.src=verifyUrl;ov.appendChild(bar);ov.appendChild(fr);
+  document.body.appendChild(ov);oppoVerifyOv=ov;
+}
+async function submitOppoQrStep(qs,busyMsg,capFb){
+  if(activeQrCh!=="oppo"||oppoStepBusy)return;
+  oppoStepBusy=true;
+  document.getElementById("qrStatus").textContent=busyMsg;
+  try{
+    const r=await api("qr/poll?ch=oppo&"+qs);
+    if(activeQrCh!=="oppo")return;
+    oppoStepBusy=false;
+    if(r.status==="ok"){
+      hideOppoQrCaptcha();curSelCh="oppo";clearVerifyChannel("oppo");
+      document.getElementById("qrStatus").textContent="登录成功："+(r.nick||"");
+      toast("登录成功，请重新登录 "+curGameName);setTimeout(()=>{closeQr();refresh();},900);return;
+    }
+    if(r.status==="need_captcha"){showOppoQrCaptcha(r.captchaDomain||(capFb&&capFb.d),r.captchaAppId||(capFb&&capFb.aid),r.msg||"滑块校验未通过，请重试",r.tip);return;}
+    if(r.status==="need_verify"){hideOppoQrCaptcha();openOppoVerifyOverlay(r.verifyUrl,r.verifyOrigin,r.msg,r.tip);return;}
+    hideOppoQrCaptcha();
+    document.getElementById("qrStatus").textContent=r.msg||"OPPO 登录失败，请改用「网页登录」";
+  }catch(e){
+    oppoStepBusy=false;
+    if(activeQrCh==="oppo")document.getElementById("qrStatus").textContent="提交验证异常："+e;
+  }
+}
+function closeQr(){activeQrCh=null;qrDone=true;pollSeq++;polling=false;pollStartedAt=0;oppoStepBusy=false;hideOppoQrCaptcha();closeOppoVerifyOverlay();if(pollTimer){clearTimeout(pollTimer);pollTimer=null;}if(pollAbort){try{pollAbort.abort();}catch(_){}pollAbort=null;}if(qrStartAbort){try{qrStartAbort.abort();}catch(_){}qrStartAbort=null;}document.getElementById("qrModal").classList.remove("open");}
 let ucCdTimer=null,activeSmsCh="uc_platform",activeSmsName="九游";
 let m233Cap=null,m233CapBusy=false,m233CapTimer=null,m233Drag=null;
 function m233SetSlider(frac){
@@ -8389,7 +8958,7 @@ refresh().then(()=>checkUpdate());
                 if (ch === "myapp") return setJsonResponse(response, 200, await pollMyAppQr(state, gid));
                 if (ch === "myapp_qq") return setJsonResponse(response, 200, await pollMyAppQqQr(state, gid));
                 if (ch === "nearme_vivo") return setJsonResponse(response, 200, await pollVivoQr(state, gid));
-                if (ch === "oppo") return setJsonResponse(response, 200, await pollOppoQr(state, gid));
+                if (ch === "oppo") return setJsonResponse(response, 200, await pollOppoQr(state, gid, q.captcha, q.verifyTicket, q.processToken));
                 return setJsonResponse(response, 400, { status: "error", msg: "unsupported_qr_channel" });
             } catch (err) {
                 return setJsonResponse(response, 200, { status: "error", msg: formatErr(err) });
@@ -8456,7 +9025,8 @@ refresh().then(()=>checkUpdate());
     // ── Two-Stage Router (ProxyPin onRequest / onResponse) ───
 
     async function handleOnRequest(context, request) {
-        _activeContext = context || null;
+        _activeDepth++;
+        rememberContext(context);
         try {
             const url = getReqUrl(request);
 
@@ -8504,12 +9074,14 @@ refresh().then(()=>checkUpdate());
             return request;
         } finally {
             await flushStateFile();
-            _activeContext = null;
+            _activeDepth = Math.max(0, _activeDepth - 1);
+            if (_activeDepth === 0) _activeContext = null;
         }
     }
 
     async function handleOnResponse(context, request, response) {
-        _activeContext = context || null;
+        _activeDepth++;
+        rememberContext(context);
         try {
             const url = getReqUrl(request);
 
@@ -8543,13 +9115,19 @@ refresh().then(()=>checkUpdate());
 
             if (MPAY_USERS_API_RE.test(url)) return await handleMpayUsersApiResponse(context || {}, response);
 
+            const mpayGameUserMatch = MPAY_GAME_USER_RE.exec(url);
+            if (mpayGameUserMatch) {
+                return await handleMpayGameUserResponse(mpayGameUserMatch[1] || "", mpayGameUserMatch[2] || "", mpayGameUserMatch[3] || "", response);
+            }
+
             const sauthMatch = SAUTH_RE.exec(url);
-            if (sauthMatch) return handleUniSauthResponse(context || {}, response, sauthMatch);
+            if (sauthMatch) return await handleUniSauthResponse(context || {}, response, sauthMatch);
 
             return response;
         } finally {
             await flushStateFile();
-            _activeContext = null;
+            _activeDepth = Math.max(0, _activeDepth - 1);
+            if (_activeDepth === 0) _activeContext = null;
         }
     }
 
